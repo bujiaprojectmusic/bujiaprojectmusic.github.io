@@ -94,7 +94,7 @@ const jsonLd = {
           {
             resto.length > 0 && (
               <figure class="venta-detalle__fotos venta-detalle__fotos--resto">
-                {resto.map((f, i) => <VentaFoto src={f.web} alt={`${item.name}, foto ${i + 2}`} sizes={tamanos} />)}
+                {resto.map((f, i) => <VentaFoto src={f.web} alt={`${item.name}, foto ${i + 2}`} sizes="(max-width: 860px) calc(50vw - 40px), 320px" />)}
               </figure>
             )
           }
@@ -142,8 +142,16 @@ const jsonLd = {
     .venta-detalle__fotos--principal {
       grid-area: principal;
     }
+    /* Las demás fotos, de dos en dos: en escritorio una sola columna hacía la página eterna. */
     .venta-detalle__fotos--resto {
       grid-area: resto;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .venta-detalle__fotos :global(picture) {
+      display: block;
+    }
+    .venta-detalle__fotos :global(source) {
+      display: none;
     }
     .venta-detalle__fotos :global(img) {
       display: block;
