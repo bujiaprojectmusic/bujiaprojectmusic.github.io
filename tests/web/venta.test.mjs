@@ -120,3 +120,19 @@ test('/venta/<slug>: lo vendido se marca y pierde el botón; lo vigente no cambi
   assert.ok(await vigente.page.locator('.venta-detalle__vendido').isHidden());
   await vigente.ctx.close();
 });
+
+test('home: la sección «En venta» va después de los servicios y se esconde entera al venderse lo último', async (t) => {
+  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  if (!html.includes('data-venta-seccion')) return t.skip('hoy no hay artículos compilados');
+  assert.ok(html.indexOf('catalog-section') < html.indexOf('data-venta-seccion'), 'debajo de «Nuestros servicios»');
+
+  const vacia = await abrir('/', { version: 1, items: [] });
+  assert.ok(await vacia.page.locator('[data-venta-seccion]').isHidden(), 'sin artículos: ni título ni botón');
+  await vacia.ctx.close();
+
+  const [slug] = slugs();
+  const viva = await abrir('/', { version: 1, items: [{ slug }, { slug: 'otro-xxx777' }] });
+  assert.ok(await viva.page.locator('[data-venta-seccion]').isVisible());
+  assert.equal(await viva.page.locator('[data-venta-total]').textContent(), '2', 'el botón cuenta lo que hay ahora');
+  await viva.ctx.close();
+});
