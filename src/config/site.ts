@@ -35,7 +35,7 @@ export const taller = {
   // sacá una clave para quitar esa sección de la home (sigue existiendo,
   // simplemente no se renderiza ahí). Claves válidas: 'hero' | 'about' |
   // 'venta' | 'catalog' | 'journal'.
-  homeSections: ['hero', 'about', 'guitars', 'venta', 'catalog', 'journal'] as const,
+  homeSections: ['hero', 'about', 'guitars', 'catalog', 'venta', 'journal'] as const,
 
   // Colores de "chrome" del sitio: el fondo general detrás de todas las
   // secciones y el de las piezas fijas (header, barra de anuncios,

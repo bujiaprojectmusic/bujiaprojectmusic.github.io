@@ -12,6 +12,7 @@
 //   <template id="venta-molde"> tarjeta con [data-v=liga|foto|nombre|precio] </template>
 //   <p data-venta-vacia hidden>                             (aviso de "no hay nada")
 //   <article data-venta="URL" data-slug="…">                (detalle)
+//   <section data-venta-seccion> … <ul data-venta> … [data-venta-total]   (home)
 ---
 
 <script>
@@ -55,6 +56,12 @@
           else img.remove();
           raiz.append(li);
         }
+        // Sección de la home: sin artículos se esconde entera (título y botón incluidos),
+        // y el botón lleva la cuenta de lo que hay ahora.
+        const seccion = raiz.closest<HTMLElement>('[data-venta-seccion]');
+        if (seccion) seccion.hidden = raiz.children.length === 0;
+        const total = seccion?.querySelector<HTMLElement>('[data-venta-total]');
+        if (total) total.textContent = String(d.items.length);
         const vacia = document.querySelector<HTMLElement>('[data-venta-vacia]');
         if (vacia) vacia.hidden = raiz.children.length > 0;
         raiz.hidden = raiz.children.length === 0;

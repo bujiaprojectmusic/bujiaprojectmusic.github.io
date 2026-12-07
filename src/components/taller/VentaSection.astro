@@ -7,7 +7,6 @@ import { cargarVenta } from '../../lib/venta';
 import { withBase } from '../../utils/withBase';
 import SaleCard from './SaleCard.astro';
 import StickerTitle from './StickerTitle.astro';
-import PunkButton from './PunkButton.astro';
 import VentaAlDia from './VentaAlDia.astro';
 import { VENTA_URL } from '../../../scripts/venta/venta.mjs';
 
@@ -18,7 +17,7 @@ const items = todos.slice(0, venta.home.limit);
 
 {
   items.length > 0 && (
-    <section class={`venta-section scheme-${venta.colorScheme}`}>
+    <section class={`venta-section scheme-${venta.colorScheme}`} data-venta-seccion>
       <div class="container-wide">
         <header class="venta-section__head">
           <StickerTitle text={venta.title} />
@@ -30,7 +29,9 @@ const items = todos.slice(0, venta.home.limit);
         </ul>
 
         <div class="venta-section__cta-wrap">
-          <PunkButton href={withBase('/venta')} label={`${venta.home.ctaLabel} (${todos.length})`} />
+          <a href={withBase('/venta')} class="venta-section__cta">
+            {venta.home.ctaLabel} (<span data-venta-total>{todos.length}</span>)
+          </a>
         </div>
       </div>
       {/* Quita de la home lo que se vendió después del último build. */}
@@ -69,6 +70,24 @@ const items = todos.slice(0, venta.home.limit);
     grid-column: 1 / -1;
     width: min(100%, 280px);
     justify-self: center;
+  }
+  .venta-section[hidden] {
+    display: none;
+  }
+  /* Mismo botón que PunkButton; va a mano para poder actualizar la cuenta. */
+  .venta-section__cta {
+    display: inline-block;
+    text-decoration: none;
+    background: var(--accent);
+    color: var(--ink);
+    border: var(--border-w) solid var(--ink);
+    border-radius: 999px;
+    padding: 0.7em 1.8em;
+    font-family: var(--font-head);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.02em;
   }
   .venta-section__cta-wrap {
     display: flex;
