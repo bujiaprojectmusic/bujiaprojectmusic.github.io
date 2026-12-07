@@ -11,10 +11,18 @@ import LocalBusinessJsonLd from '../components/taller/LocalBusinessJsonLd.astro'
 interface Props {
   title?: string;
   description?: string;
+  /** Imagen de la vista previa al compartir (og:image). Ruta del sitio o URL absoluta; JPG o PNG. */
+  image?: { src: string; width: number; height: number; alt: string };
+  /** og:type. Default "website". */
+  ogType?: string;
 }
 
-const { title, description = site.description } = Astro.props;
+const { title, description = site.description, image, ogType = 'website' } = Astro.props;
 const pageTitle = title ? `${site.title} - ${title}` : site.title;
+// Vista previa al compartir (WhatsApp, Facebook, etc.): URLs siempre absolutas.
+const sitio = Astro.site ?? new URL('https://bujiaprojectmusic.com');
+const canonica = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), sitio).href;
+const imagenAbsoluta = image ? new URL(image.src, sitio).href : undefined;
 ---
 
 <!doctype html>
@@ -24,6 +32,22 @@ const pageTitle = title ? `${site.title} - ${title}` : site.title;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    <meta property="og:site_name" content={site.title} />
+    <meta property="og:locale" content={site.locale} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title ?? site.title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonica} />
+    {image && (
+      <>
+        <meta property="og:image" content={imagenAbsoluta} />
+        <meta property="og:image:width" content={String(image.width)} />
+        <meta property="og:image:height" content={String(image.height)} />
+        <meta property="og:image:alt" content={image.alt} />
+      </>
+    )}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <slot name="head" />
     <link rel="icon" type="image/png" sizes="32x32" href={`${import.meta.env.BASE_URL}favicon-32x32.png`} />
     <link rel="icon" type="image/png" sizes="16x16" href={`${import.meta.env.BASE_URL}favicon-16x16.png`} />
     <link rel="apple-touch-icon" href={`${import.meta.env.BASE_URL}apple-touch-icon.png`} />

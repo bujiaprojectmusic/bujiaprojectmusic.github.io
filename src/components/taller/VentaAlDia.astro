@@ -1,0 +1,64 @@
+---
+// Pone al día la venta entre un build y el siguiente. Las páginas de /venta
+// son estáticas (se arman al compilar con lo que BujíaOps tenía en ese
+// momento); este script vuelve a leer la misma dirección desde el navegador y:
+//   - en /venta: quita lo que ya se vendió y agrega lo nuevo (con liga a su
+//     página en BujíaOps mientras el sitio se republica);
+//   - en /venta/<slug>: si ya no está, lo marca VENDIDO y quita el botón.
+// Si la lectura falla no pasa nada: queda lo que se compiló.
+//
+// Marcado que espera:
+//   <ul data-venta="URL">  <li data-slug>…</li>  </ul>     (cuadrícula)
+//   <template id="venta-molde"> tarjeta con [data-v=liga|foto|nombre|precio] </template>
+//   <p data-venta-vacia hidden>                             (aviso de "no hay nada")
+//   <article data-venta="URL" data-slug="…">                (detalle)
+---
+
+<script>
+  type Articulo = { slug: string; name: string; price: number | null; currency?: string; url: string; owner: unknown; images?: { thumbnail?: string }[] };
+
+  const raiz = document.querySelector<HTMLElement>('[data-venta]');
+  const precio = (a: Articulo) =>
+    a.price == null ? (a.owner ? 'Precio con el dueño' : 'Precio a tratar') : `$${a.price.toLocaleString('es-MX')} ${a.currency || 'MXN'}`;
+  const esLiga = (u: unknown, host: RegExp) => typeof u === 'string' && /^https:\/\//.test(u) && host.test(new URL(u).hostname);
+
+  if (raiz?.dataset.venta) {
+    fetch(raiz.dataset.venta)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { version?: number; items?: Articulo[] } | null) => {
+        if (!d || d.version !== 1 || !Array.isArray(d.items)) return;
+        const vivos = new Set(d.items.map((a) => a.slug));
+
+        // Detalle de un artículo.
+        if (raiz.dataset.slug) {
+          if (!vivos.has(raiz.dataset.slug)) raiz.classList.add('venta-vendido');
+          return;
+        }
+
+        // Cuadrícula.
+        const vistos = new Set<string>();
+        raiz.querySelectorAll<HTMLElement>('[data-slug]').forEach((li) => {
+          vistos.add(li.dataset.slug!);
+          if (!vivos.has(li.dataset.slug!)) li.remove();
+        });
+        const molde = document.querySelector<HTMLTemplateElement>('#venta-molde');
+        for (const a of d.items) {
+          if (vistos.has(a.slug) || !molde || !esLiga(a.url, /(^|\.)bujiops\.app$/)) continue;
+          const li = molde.content.firstElementChild!.cloneNode(true) as HTMLElement;
+          const pieza = (n: string) => li.querySelector<HTMLElement>(`[data-v="${n}"]`);
+          (pieza('liga') as HTMLAnchorElement).href = a.url;
+          pieza('nombre')!.textContent = a.name;
+          pieza('precio')!.textContent = precio(a);
+          const foto = a.images?.[0]?.thumbnail;
+          const img = pieza('foto') as HTMLImageElement;
+          if (esLiga(foto, /^media\.bujiops\.app$/)) img.src = foto!;
+          else img.remove();
+          raiz.append(li);
+        }
+        const vacia = document.querySelector<HTMLElement>('[data-venta-vacia]');
+        if (vacia) vacia.hidden = raiz.children.length > 0;
+        raiz.hidden = raiz.children.length === 0;
+      })
+      .catch(() => {});
+  }
+</script>

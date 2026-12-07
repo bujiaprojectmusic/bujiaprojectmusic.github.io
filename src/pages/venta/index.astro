@@ -1,0 +1,66 @@
+---
+// /venta: todo lo que el taller tiene en venta. Los artículos vienen de
+// BujíaOps (src/lib/venta.ts); los textos, de taller.venta (site.ts).
+import TallerLayout from '../../layouts/TallerLayout.astro';
+import TallerCover from '../../components/taller/TallerCover.astro';
+import SaleCard from '../../components/taller/SaleCard.astro';
+import VentaAlDia from '../../components/taller/VentaAlDia.astro';
+import VentaCompartir from '../../components/taller/VentaCompartir.astro';
+import { cargarVenta } from '../../lib/venta';
+import { OG } from '../../lib/ventaOg';
+import { VENTA_URL } from '../../../scripts/venta/venta.mjs';
+import { site, taller } from '../../config/site';
+import { withBase } from '../../utils/withBase';
+
+const { items } = await cargarVenta();
+const { venta } = taller;
+const url = new URL('/venta', Astro.site).href;
+const descripcion = items.length
+  ? `${venta.subtitle}: ${items
+      .slice(0, 4)
+      .map((i) => i.name)
+      .join(' · ')}${items.length > 4 ? '…' : ''}`
+  : venta.subtitle;
+---
+
+<TallerLayout
+  title={venta.title}
+  description={descripcion}
+  image={{ src: '/venta/og.jpg', ...OG, alt: `${venta.title} — ${site.title}` }}
+>
+  <div class="container-wide">
+    <TallerCover tag={venta.tag} title={venta.title} subtitle={venta.subtitle} colorScheme={venta.colorScheme}>
+      <ul class="venta-grid" data-venta={VENTA_URL} hidden={items.length === 0}>
+        {items.map((item) => <SaleCard item={item} href={withBase(`/venta/${item.slug}`)} />)}
+      </ul>
+      <p class="venta-vacia" data-venta-vacia hidden={items.length > 0}>{venta.vacia}</p>
+      <template id="venta-molde"><SaleCard /></template>
+
+      <VentaCompartir url={url} texto={`Mira lo que ${site.title} tiene en venta:`} />
+    </TallerCover>
+  </div>
+  <VentaAlDia />
+
+  <style>
+    .venta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 1.6rem 1.2rem;
+      margin: 0;
+      padding: 0;
+    }
+    .venta-grid[hidden] {
+      display: none;
+    }
+    .venta-vacia {
+      margin: 1rem 0;
+      font-size: 1.05rem;
+    }
+    @media (max-width: 560px) {
+      .venta-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.3rem 0.8rem;
+      }
+    }
+  </style>
+</TallerLayout>

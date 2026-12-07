@@ -34,8 +34,8 @@ export const taller = {
   // este array para cambiar el orden en la página sin tocar código —
   // sacá una clave para quitar esa sección de la home (sigue existiendo,
   // simplemente no se renderiza ahí). Claves válidas: 'hero' | 'about' |
-  // 'catalog' | 'journal'.
-  homeSections: ['hero', 'about', 'guitars', 'catalog', 'journal'] as const,
+  // 'venta' | 'catalog' | 'journal'.
+  homeSections: ['hero', 'about', 'guitars', 'venta', 'catalog', 'journal'] as const,
 
   // Colores de "chrome" del sitio: el fondo general detrás de todas las
   // secciones y el de las piezas fijas (header, barra de anuncios,
@@ -85,6 +85,7 @@ export const taller = {
     { label: 'Home', href: '/' },
     { label: 'Nosotros', href: '/nosotros' },
     { label: 'Servicios', href: '/catalogo' },
+    { label: 'En venta', href: '/venta' },
     { label: 'Blog', href: '/archive' },
     { label: 'Fanzine', href: '/fanzine' },
   ],
@@ -156,6 +157,23 @@ export const taller = {
     // Esquema de color de la sección (rosa | acido | azul | negro, ver
     // colorSchemes acá abajo).
     colorScheme: 'taller' as const,
+  },
+
+  // Páginas /venta y /venta/<artículo>: lo que el taller tiene en venta.
+  // Los artículos NO se escriben en este repo: se capturan en BujíaOps
+  // (Ajustes → Página del taller → Venta de garage) y el sitio los lee al
+  // compilar (src/lib/venta.ts; la dirección está en scripts/venta/venta.mjs).
+  // Acá sólo van los textos y el esquema de color.
+  venta: {
+    tag: 'Venta de garage',
+    title: 'En venta',
+    subtitle: 'Instrumentos y equipo revisados en el taller',
+    vacia: 'Por ahora no hay nada en venta. Date una vuelta pronto o escríbenos.',
+    // Esquema de color (ver colorSchemes acá abajo).
+    colorScheme: 'flyer' as const,
+    // Sección "En venta" de la home (clave 'venta' en homeSections): cuántos
+    // artículos enseña antes del botón. Sin nada en venta no se pinta.
+    home: { limit: 4, ctaLabel: 'Ver todo' },
   },
 
   // Sección "Desde el taller" debajo del catálogo, con novedades/posts.

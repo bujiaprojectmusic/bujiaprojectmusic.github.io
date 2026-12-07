@@ -291,6 +291,47 @@ el contacto público del taller en todos lados). Opciones:
 `npm run qa:test` corre las pruebas negativas (`tests/qa/`, fixtures en
 `tests/qa/fixtures/`, fuera de `src/`): cada chequeo falla cuando debe.
 
+## La venta: BujíaOps es el CMS (`/venta`)
+
+Lo que el taller tiene en venta **no se escribe en este repo**. Se captura en
+BujíaOps (*Ajustes → Página del taller → Venta de garage*) y este sitio lo
+pinta con su propio estilo en `/venta` y `/venta/<artículo>`.
+
+- **De dónde sale:** `https://bujiapm.bujiops.app/venta.json` (contrato
+  `venta.json` v1 de BujíaOps: sólo lectura, sin llave, sólo artículos
+  disponibles). La dirección vive en un solo lugar:
+  [`scripts/venta/venta.mjs`](scripts/venta/venta.mjs).
+- **Se lee al compilar** ([`src/lib/venta.ts`](src/lib/venta.ts)): las páginas
+  salen estáticas, con las fotos bajadas y optimizadas (AVIF/WebP, servidas
+  desde este dominio) y con su **tarjeta para compartir** — un JPG de 1200×630
+  por artículo en `/venta/<slug>/og.jpg` con la foto, el nombre y el precio
+  ([`src/lib/ventaOg.ts`](src/lib/ventaOg.ts)). WhatsApp y Facebook no ejecutan
+  JavaScript: por eso la vista previa tiene que venir en el HTML.
+- **Se mantiene al día de dos maneras:**
+  1. En el navegador, [`VentaAlDia.astro`](src/components/taller/VentaAlDia.astro)
+     vuelve a leer `venta.json`: quita lo vendido, agrega lo nuevo (con liga a
+     su página en BujíaOps) y marca **Vendido** el detalle de lo que ya no está.
+  2. [`.github/workflows/venta.yml`](.github/workflows/venta.yml) revisa cada
+     media hora si la venta cambió (compara su huella con
+     `/venta/huella.txt`) y, sólo si cambió, dispara el deploy. Para no
+     esperar: *Actions → Venta al día → Run workflow*.
+- **El botón «Me interesa por WhatsApp»** le escribe al taller, o al dueño si
+  el artículo es de un tercero (misma regla que la página del taller en
+  BujíaOps), con el nombre del artículo y su liga ya escritos.
+- **En la home:** la sección «En venta» (clave `'venta'` en
+  `taller.homeSections`) enseña los primeros artículos; sin nada en venta no
+  se pinta.
+- **Textos y color** de la sección: `taller.venta` en
+  [`src/config/site.ts`](src/config/site.ts).
+- **Si BujíaOps no contesta al compilar**, el build de CI falla en vez de
+  publicar el sitio sin la venta (eso borraría páginas ya compartidas); se
+  vuelve a correr. En local sólo avisa y sigue con la venta vacía. `404` no es
+  falla: quiere decir que la página del taller está en borrador, y la venta
+  sale vacía.
+- **Sin red o para pruebas:** `VENTA_JSON=tests/fixtures/venta.json npm run dev`.
+- **Pruebas:** `npm run test:content` (contrato, precios, WhatsApp, huella) y
+  `npm run test:web` (vista previa para compartir y puesta al día, sobre `dist/`).
+
 ## Presupuesto de datos (issue #8)
 
 El fanzine tiene que ser vistoso pero ligero. Los límites viven **sólo en

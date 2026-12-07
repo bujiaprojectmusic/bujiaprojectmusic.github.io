@@ -1,0 +1,136 @@
+---
+// Tarjeta de un artículo en venta: foto, nombre, quién lo vende (si no es del
+// taller) y precio; toda ella es la liga al detalle. Se usa en /venta y en
+// "Más en venta" del detalle.
+//
+// Sin `item` pinta el MOLDE vacío que VentaAlDia.astro clona en el navegador
+// para un artículo que se dio de alta después del último build (por eso las
+// piezas llevan data-v).
+import VentaFoto from './VentaFoto.astro';
+import { precioDe, type VentaItem } from '../../lib/venta';
+
+interface Props {
+  item?: VentaItem;
+  href?: string;
+}
+
+const { item, href } = Astro.props;
+const foto = item?.images[0]?.web;
+---
+
+<li class="sale-card" data-slug={item?.slug}>
+  <a href={href} class="sale-card__link" data-v="liga" target={item ? undefined : '_blank'} rel={item ? undefined : 'noopener'}>
+    <span class="sale-card__img">
+      {
+        item ? (
+          foto ? (
+            <VentaFoto
+              src={foto}
+              alt=""
+              class="sale-card__pic"
+              widths={[240, 360, 540, 720]}
+              sizes="(max-width: 560px) calc(50vw - 36px), (max-width: 1000px) 30vw, 300px"
+            />
+          ) : (
+            <span class="sale-card__sinfoto" aria-hidden="true">{item.name.charAt(0).toUpperCase()}</span>
+          )
+        ) : (
+          <img class="sale-card__pic" data-v="foto" alt="" loading="lazy" decoding="async" />
+        )
+      }
+    </span>
+    <span class="sale-card__price" data-v="precio">{item && precioDe(item)}</span>
+    <span class="sale-card__name" data-v="nombre">{item?.name}</span>
+    {item?.owner && <span class="sale-card__owner">Lo vende {item.owner.name}</span>}
+  </a>
+</li>
+
+<style>
+  .sale-card {
+    list-style: none;
+    min-width: 0;
+  }
+  .sale-card__link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .sale-card__img {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    background-color: rgba(0, 0, 0, 0.12);
+    border: var(--border-w) solid var(--ink);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .sale-card__img :global(picture) {
+    display: contents;
+  }
+  .sale-card__pic {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .sale-card__sinfoto {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: 'Anton', var(--font-head);
+    font-size: 4rem;
+    opacity: 0.35;
+  }
+  .sale-card__link:hover .sale-card__img,
+  .sale-card__link:focus-visible .sale-card__img {
+    box-shadow: 6px 6px 0 var(--ink);
+    transform: translate(-3px, -3px);
+  }
+  /* El precio es una etiqueta pegada sobre la esquina de la foto. */
+  .sale-card__price {
+    position: relative;
+    z-index: 1;
+    margin: -1.15rem 0 0 0.6rem;
+    max-width: calc(100% - 1.2rem);
+    background: var(--accent);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    transform: rotate(-2deg);
+    font-family: 'Anton', var(--font-head);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+    font-size: 1rem;
+    padding: 0.3em 0.6em;
+  }
+  .sale-card__name {
+    margin-top: 0.7rem;
+    font-family: 'Anton', var(--font-head);
+    font-weight: 400;
+    text-transform: uppercase;
+    font-size: 1.15rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .sale-card__owner {
+    margin-top: 0.3rem;
+    font-size: 0.8rem;
+  }
+
+  @media (max-width: 560px) {
+    .sale-card__price {
+      font-size: 0.85rem;
+    }
+    .sale-card__name {
+      font-size: 1rem;
+    }
+  }
+</style>

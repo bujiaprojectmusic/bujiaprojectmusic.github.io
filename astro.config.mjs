@@ -26,6 +26,11 @@ export default defineConfig({
   // .github/workflows/deploy.yml) y no reprocesar las fotos que no
   // cambiaron. Está en .gitignore.
   cacheDir: './.astro-cache',
+  // Fotos de la venta (/venta): vienen del servicio de medios de BujíaOps y
+  // se bajan y optimizan al compilar, igual que las del repo (src/lib/venta.ts).
+  image: {
+    domains: ['media.bujiops.app'],
+  },
   integrations: [
     mdx(),
     sitemap({

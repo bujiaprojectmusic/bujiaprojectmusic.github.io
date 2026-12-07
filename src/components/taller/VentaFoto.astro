@@ -1,0 +1,41 @@
+---
+// Foto de un artículo de la venta. La original vive en BujíaOps; acá se baja
+// al compilar y se sirve desde el propio sitio en AVIF y WebP, en los anchos
+// que pida cada lugar (astro:assets). Así la página no depende de otro
+// servidor para pintarse y el teléfono baja sólo el tamaño que necesita.
+import { getImage } from 'astro:assets';
+
+interface Props {
+  src: string;
+  alt: string;
+  /** Anchos del srcset. La versión web de BujíaOps mide 720 px de ancho: no pedir más. */
+  widths?: number[];
+  sizes: string;
+  /** true sólo en la foto principal de la página (LCP). */
+  priority?: boolean;
+  class?: string;
+}
+
+const { src, alt, widths = [360, 540, 720], sizes, priority = false, class: className, ...resto } = Astro.props;
+const [avif, webp] = await Promise.all([
+  getImage({ src, inferSize: true, widths, format: 'avif' }),
+  getImage({ src, inferSize: true, widths, format: 'webp' }),
+]);
+---
+
+<picture {...resto}>
+  <source type="image/avif" srcset={avif.srcSet.attribute} sizes={sizes} />
+  <img
+    {...resto}
+    class={className}
+    src={webp.src}
+    srcset={webp.srcSet.attribute}
+    sizes={sizes}
+    width={webp.attributes.width}
+    height={webp.attributes.height}
+    alt={alt}
+    loading={priority ? 'eager' : 'lazy'}
+    fetchpriority={priority ? 'high' : undefined}
+    decoding={priority ? 'sync' : 'async'}
+  />
+</picture>
