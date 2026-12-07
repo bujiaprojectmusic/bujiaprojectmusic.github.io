@@ -34,8 +34,8 @@ export const taller = {
   // este array para cambiar el orden en la página sin tocar código —
   // sacá una clave para quitar esa sección de la home (sigue existiendo,
   // simplemente no se renderiza ahí). Claves válidas: 'hero' | 'about' |
-  // 'catalog' | 'journal'.
-  homeSections: ['hero', 'about', 'guitars', 'catalog', 'journal'] as const,
+  // 'venta' | 'catalog' | 'journal'.
+  homeSections: ['hero', 'about', 'guitars', 'venta', 'catalog', 'journal'] as const,
 
   // Colores de "chrome" del sitio: el fondo general detrás de todas las
   // secciones y el de las piezas fijas (header, barra de anuncios,
@@ -169,10 +169,11 @@ export const taller = {
     title: 'En venta',
     subtitle: 'Instrumentos y equipo revisados en el taller',
     vacia: 'Por ahora no hay nada en venta. Date una vuelta pronto o escríbenos.',
-    // Cómo se ven las tarjetas: 'cartel' | 'polaroid' | 'clasificado'.
-    estilo: 'cartel' as 'cartel' | 'polaroid' | 'clasificado',
     // Esquema de color (ver colorSchemes acá abajo).
-    colorScheme: 'flyer' as ColorSchemeName,
+    colorScheme: 'flyer' as const,
+    // Sección "En venta" de la home (clave 'venta' en homeSections): cuántos
+    // artículos enseña antes del botón. Sin nada en venta no se pinta.
+    home: { limit: 4, ctaLabel: 'Ver todo' },
   },
 
   // Sección "Desde el taller" debajo del catálogo, con novedades/posts.

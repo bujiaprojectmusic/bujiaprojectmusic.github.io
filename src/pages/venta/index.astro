@@ -30,7 +30,7 @@ const descripcion = items.length
 >
   <div class="container-wide">
     <TallerCover tag={venta.tag} title={venta.title} subtitle={venta.subtitle} colorScheme={venta.colorScheme}>
-      <ul class:list={['venta-grid', `venta-grid--${venta.estilo}`]} data-venta={VENTA_URL} hidden={items.length === 0}>
+      <ul class="venta-grid" data-venta={VENTA_URL} hidden={items.length === 0}>
         {items.map((item) => <SaleCard item={item} href={withBase(`/venta/${item.slug}`)} />)}
       </ul>
       <p class="venta-vacia" data-venta-vacia hidden={items.length > 0}>{venta.vacia}</p>
@@ -49,14 +49,6 @@ const descripcion = items.length
       margin: 0;
       padding: 0;
     }
-    .venta-grid--polaroid {
-      gap: 2.2rem 1.6rem;
-      padding: 0.6rem 0.4rem;
-    }
-    .venta-grid--clasificado {
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 1rem;
-    }
     .venta-grid[hidden] {
       display: none;
     }
@@ -68,9 +60,6 @@ const descripcion = items.length
       .venta-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1.3rem 0.8rem;
-      }
-      .venta-grid--clasificado {
-        grid-template-columns: minmax(0, 1fr);
       }
     }
   </style>

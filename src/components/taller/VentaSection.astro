@@ -1,0 +1,84 @@
+---
+// Sección "En venta" de la home: los primeros artículos de la venta (vienen
+// de BujíaOps, ver src/lib/venta.ts) y un botón a /venta. Sin nada en venta
+// no pinta nada. Textos, color y cuántos salen: taller.venta en site.ts.
+import { taller } from '../../config/site';
+import { cargarVenta } from '../../lib/venta';
+import { withBase } from '../../utils/withBase';
+import SaleCard from './SaleCard.astro';
+import StickerTitle from './StickerTitle.astro';
+import PunkButton from './PunkButton.astro';
+import VentaAlDia from './VentaAlDia.astro';
+import { VENTA_URL } from '../../../scripts/venta/venta.mjs';
+
+const { venta } = taller;
+const todos = (await cargarVenta()).items;
+const items = todos.slice(0, venta.home.limit);
+---
+
+{
+  items.length > 0 && (
+    <section class={`venta-section scheme-${venta.colorScheme}`}>
+      <div class="container-wide">
+        <header class="venta-section__head">
+          <StickerTitle text={venta.title} />
+          <p class="venta-section__subtitle">{venta.subtitle}</p>
+        </header>
+
+        <ul class="venta-section__grid" data-venta={VENTA_URL}>
+          {items.map((item) => <SaleCard item={item} href={withBase(`/venta/${item.slug}`)} />)}
+        </ul>
+
+        <div class="venta-section__cta-wrap">
+          <PunkButton href={withBase('/venta')} label={`${venta.home.ctaLabel} (${todos.length})`} />
+        </div>
+      </div>
+      {/* Quita de la home lo que se vendió después del último build. */}
+      <VentaAlDia />
+    </section>
+  )
+}
+
+<style>
+  .venta-section {
+    background: var(--paper);
+    color: var(--ink);
+    padding: 3rem 0;
+  }
+  .venta-section__head {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  .venta-section__subtitle {
+    font-family: var(--font-head);
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin: 0.5rem 0 0;
+  }
+  .venta-section__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 280px));
+    justify-content: center;
+    gap: 1.6rem 1.2rem;
+    margin: 0;
+    padding: 0;
+  }
+  /* Un solo artículo: centrado, no arrinconado en la primera columna. */
+  .venta-section__grid > :global(li:only-child) {
+    grid-column: 1 / -1;
+    width: min(100%, 280px);
+    justify-self: center;
+  }
+  .venta-section__cta-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 2rem;
+  }
+  @media (max-width: 560px) {
+    .venta-section__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.3rem 0.8rem;
+    }
+  }
+</style>

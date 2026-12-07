@@ -8,7 +8,6 @@
 // piezas llevan data-v).
 import VentaFoto from './VentaFoto.astro';
 import { precioDe, type VentaItem } from '../../lib/venta';
-import { taller } from '../../config/site';
 
 interface Props {
   item?: VentaItem;
@@ -19,7 +18,7 @@ const { item, href } = Astro.props;
 const foto = item?.images[0]?.web;
 ---
 
-<li class:list={['sale-card', `sale-card--${taller.venta.estilo}`]} data-slug={item?.slug}>
+<li class="sale-card" data-slug={item?.slug}>
   <a href={href} class="sale-card__link" data-v="liga" target={item ? undefined : '_blank'} rel={item ? undefined : 'noopener'}>
     <span class="sale-card__img">
       {
@@ -126,108 +125,8 @@ const foto = item?.images[0]?.web;
     font-size: 0.8rem;
   }
 
-  /* ── estilo "polaroid": marco blanco con cinta, chueco ── */
-  .sale-card--polaroid .sale-card__link {
-    position: relative;
-    background: #fff;
-    color: #111;
-    padding: 10px 10px 14px;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
-    transform: rotate(-1.6deg);
-    transition: transform 0.15s ease;
-  }
-  .sale-card--polaroid:nth-child(even) .sale-card__link {
-    transform: rotate(1.4deg);
-  }
-  .sale-card--polaroid .sale-card__link:hover {
-    transform: rotate(0) scale(1.02);
-  }
-  .sale-card--polaroid .sale-card__link::before {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    top: -12px;
-    left: 50%;
-    width: 40%;
-    height: 24px;
-    transform: translateX(-50%) rotate(-3deg);
-    background: rgba(255, 236, 160, 0.75);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-  }
-  .sale-card--polaroid .sale-card__img {
-    aspect-ratio: 1 / 1;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none !important;
-    transform: none !important;
-  }
-  .sale-card--polaroid .sale-card__price {
-    order: 3;
-    margin: 0.5rem 0 0;
-    padding: 0;
-    background: none;
-    border: 0;
-    box-shadow: none;
-    transform: none;
-    font-family: var(--font-head);
-    font-weight: 700;
-    font-size: 0.9rem;
-    color: #b3261e;
-  }
-  .sale-card--polaroid .sale-card__name {
-    font-family: var(--font-head);
-    font-weight: 700;
-    text-transform: none;
-    font-size: 0.95rem;
-  }
-
-  /* ── estilo "clasificado": renglón de anuncio, foto chica a la izquierda ── */
-  .sale-card--clasificado .sale-card__link {
-    display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    column-gap: 1rem;
-    padding: 0.9rem;
-    border: 2px dashed var(--ink);
-    height: 100%;
-  }
-  .sale-card--clasificado .sale-card__link:hover {
-    background: var(--ink);
-    color: var(--paper);
-  }
-  .sale-card--clasificado .sale-card__img {
-    grid-row: 1 / 4;
-    aspect-ratio: 1 / 1;
-    border-width: 2px;
-    border-radius: 0;
-    box-shadow: none !important;
-    transform: none !important;
-    filter: grayscale(1) contrast(1.15);
-  }
-  .sale-card--clasificado .sale-card__name {
-    grid-row: 1;
-    grid-column: 2;
-    margin: 0;
-    font-size: 1.1rem;
-  }
-  .sale-card--clasificado .sale-card__owner {
-    grid-column: 2;
-  }
-  .sale-card--clasificado .sale-card__price {
-    grid-column: 2;
-    align-self: end;
-    justify-self: start;
-    margin: 0.6rem 0 0;
-    transform: none;
-    box-shadow: none;
-    border-width: 2px;
-    font-family: var(--font-head);
-    font-weight: 700;
-    font-size: 0.8rem;
-  }
-
   @media (max-width: 560px) {
-    .sale-card--cartel .sale-card__price {
+    .sale-card__price {
       font-size: 0.85rem;
     }
     .sale-card__name {

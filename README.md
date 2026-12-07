@@ -318,6 +318,9 @@ pinta con su propio estilo en `/venta` y `/venta/<artículo>`.
 - **El botón «Me interesa por WhatsApp»** le escribe al taller, o al dueño si
   el artículo es de un tercero (misma regla que la página del taller en
   BujíaOps), con el nombre del artículo y su liga ya escritos.
+- **En la home:** la sección «En venta» (clave `'venta'` en
+  `taller.homeSections`) enseña los primeros artículos; sin nada en venta no
+  se pinta.
 - **Textos y color** de la sección: `taller.venta` en
   [`src/config/site.ts`](src/config/site.ts).
 - **Si BujíaOps no contesta al compilar**, el build de CI falla en vez de
