@@ -85,6 +85,7 @@ export const taller = {
     { label: 'Home', href: '/' },
     { label: 'Nosotros', href: '/nosotros' },
     { label: 'Servicios', href: '/catalogo' },
+    { label: 'En venta', href: '/venta' },
     { label: 'Blog', href: '/archive' },
     { label: 'Fanzine', href: '/fanzine' },
   ],
@@ -156,6 +157,22 @@ export const taller = {
     // Esquema de color de la sección (rosa | acido | azul | negro, ver
     // colorSchemes acá abajo).
     colorScheme: 'taller' as const,
+  },
+
+  // Páginas /venta y /venta/<artículo>: lo que el taller tiene en venta.
+  // Los artículos NO se escriben en este repo: se capturan en BujíaOps
+  // (Ajustes → Página del taller → Venta de garage) y el sitio los lee al
+  // compilar (src/lib/venta.ts; la dirección está en scripts/venta/venta.mjs).
+  // Acá sólo van los textos y el esquema de color.
+  venta: {
+    tag: 'Venta de garage',
+    title: 'En venta',
+    subtitle: 'Instrumentos y equipo revisados en el taller',
+    vacia: 'Por ahora no hay nada en venta. Date una vuelta pronto o escríbenos.',
+    // Cómo se ven las tarjetas: 'cartel' | 'polaroid' | 'clasificado'.
+    estilo: 'cartel' as 'cartel' | 'polaroid' | 'clasificado',
+    // Esquema de color (ver colorSchemes acá abajo).
+    colorScheme: 'flyer' as ColorSchemeName,
   },
 
   // Sección "Desde el taller" debajo del catálogo, con novedades/posts.

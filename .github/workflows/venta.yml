@@ -1,0 +1,41 @@
+name: Venta al día
+
+# La venta (/venta) se compila con lo que BujíaOps tenía en ese momento. Este
+# workflow revisa cada media hora si cambió algo (alta, precio, vendido): compara
+# la huella de la venta viva con la publicada en /venta/huella.txt y, sólo si
+# difieren, dispara el deploy. Si no cambió nada no compila nada (~15 s).
+#
+# Mientras llega el siguiente deploy, el propio sitio ya esconde lo vendido y
+# enseña lo nuevo desde el navegador (src/components/taller/VentaAlDia.astro).
+#
+# Ojo: GitHub apaga los `schedule` de un repo sin actividad por 60 días; se
+# reactiva desde la pestaña Actions. También se puede correr a mano ahí mismo.
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: venta
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ¿Cambió la venta?
+        id: venta
+        run: node scripts/venta/venta.mjs --comparar https://bujiaprojectmusic.com/venta/huella.txt >> "$GITHUB_OUTPUT"
+
+      - name: Republicar el sitio
+        if: steps.venta.outputs.cambio == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --repo "${{ github.repository }}" --ref main

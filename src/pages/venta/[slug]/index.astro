@@ -1,0 +1,291 @@
+---
+// /venta/<slug>: un artículo. Es la página que se comparte: trae su tarjeta
+// (og:image), el botón de WhatsApp con el artículo ya escrito y las fotos.
+// En el teléfono: foto principal → precio y botón → el resto de las fotos,
+// para que el botón no quede ocho fotos más abajo.
+import TallerLayout from '../../../layouts/TallerLayout.astro';
+import TallerCover from '../../../components/taller/TallerCover.astro';
+import SaleCard from '../../../components/taller/SaleCard.astro';
+import VentaFoto from '../../../components/taller/VentaFoto.astro';
+import VentaAlDia from '../../../components/taller/VentaAlDia.astro';
+import VentaCompartir from '../../../components/taller/VentaCompartir.astro';
+import Icon from '../../../components/taller/Icon.astro';
+import { cargarVenta, precioDe, resumenDe, ligaMeInteresa, type VentaItem } from '../../../lib/venta';
+import { OG } from '../../../lib/ventaOg';
+import { VENTA_URL } from '../../../../scripts/venta/venta.mjs';
+import { site, taller } from '../../../config/site';
+import { withBase } from '../../../utils/withBase';
+
+export async function getStaticPaths() {
+  const { items } = await cargarVenta();
+  return items.map((item) => ({
+    params: { slug: item.slug },
+    props: { item, otros: items.filter((i) => i.slug !== item.slug).slice(0, 4) },
+  }));
+}
+
+const { item, otros } = Astro.props as { item: VentaItem; otros: VentaItem[] };
+const { venta } = taller;
+const url = new URL(`/venta/${item.slug}`, Astro.site).href;
+const precio = precioDe(item);
+const meInteresa = ligaMeInteresa(item, url);
+const [principal, ...resto] = item.images;
+const parrafos = (item.description ?? '').split(/\n\s*\n|\n/).filter((p) => p.trim());
+const tamanos = '(max-width: 860px) calc(100vw - 64px), (max-width: 1440px) 48vw, 640px';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: item.name,
+  ...(item.description ? { description: item.description } : {}),
+  image: [new URL(`/venta/${item.slug}/og.jpg`, Astro.site).href],
+  url,
+  offers: {
+    '@type': 'Offer',
+    url,
+    availability: 'https://schema.org/InStock',
+    ...(item.price !== null ? { price: item.price, priceCurrency: item.currency } : {}),
+    seller: item.owner ? { '@type': 'Person', name: item.owner.name } : { '@id': `${new URL('/', Astro.site).href.replace(/\/$/, '')}/#taller` },
+  },
+};
+---
+
+<TallerLayout
+  title={item.name}
+  description={resumenDe(item)}
+  ogType="product"
+  image={{ src: `/venta/${item.slug}/og.jpg`, ...OG, alt: `${item.name} — ${precio}` }}
+>
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
+
+  <div class="container-wide">
+    <TallerCover tag={venta.title} title={item.name} colorScheme={venta.colorScheme}>
+      <article class="venta-detalle" data-venta={VENTA_URL} data-slug={item.slug}>
+        <a href={withBase('/venta')} class="venta-detalle__back">← Todo lo que está en venta</a>
+
+        <div class="venta-detalle__grid">
+          {
+            principal && (
+              <figure class="venta-detalle__fotos venta-detalle__fotos--principal">
+                <VentaFoto src={principal.web} alt={item.name} sizes={tamanos} priority />
+              </figure>
+            )
+          }
+
+          <div class="venta-detalle__texto">
+            <p class="venta-detalle__precio"><span>{precio}</span></p>
+            {item.owner && <p class="venta-detalle__dueno">Lo vende <strong>{item.owner.name}</strong></p>}
+            {parrafos.length > 0 && <div class="venta-detalle__desc">{parrafos.map((p) => <p>{p}</p>)}</div>}
+            {item.offSite && <p class="venta-detalle__aviso">Este artículo no está en el taller: pregunta dónde verlo.</p>}
+
+            <p class="venta-detalle__vendido" role="status"><strong>Vendido</strong> Este artículo ya no está disponible.</p>
+            {
+              meInteresa && (
+                <a href={meInteresa} class="venta-detalle__cta" target="_blank" rel="noopener noreferrer">
+                  <Icon name="whatsapp" class="venta-detalle__cta-icon" />
+                  <span>Me interesa por WhatsApp</span>
+                </a>
+              )
+            }
+
+            <VentaCompartir url={url} texto={`Mira esto que vende ${site.title}: ${item.name}`} />
+          </div>
+
+          {
+            resto.length > 0 && (
+              <figure class="venta-detalle__fotos venta-detalle__fotos--resto">
+                {resto.map((f, i) => <VentaFoto src={f.web} alt={`${item.name}, foto ${i + 2}`} sizes={tamanos} />)}
+              </figure>
+            )
+          }
+        </div>
+      </article>
+
+      {
+        otros.length > 0 && (
+          <section class="venta-mas" aria-labelledby="venta-mas">
+            <h2 id="venta-mas">Más en venta</h2>
+            <ul class="venta-mas__grid">
+              {otros.map((otro) => <SaleCard item={otro} href={withBase(`/venta/${otro.slug}`)} />)}
+            </ul>
+          </section>
+        )
+      }
+    </TallerCover>
+  </div>
+  <VentaAlDia />
+
+  <style>
+    .venta-detalle__back {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      text-decoration: none;
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+    .venta-detalle__grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      grid-template-areas: 'principal texto' 'resto texto';
+      gap: 1.2rem 2.4rem;
+      align-items: start;
+    }
+    .venta-detalle__fotos {
+      margin: 0;
+      display: grid;
+      gap: 1.2rem;
+    }
+    .venta-detalle__fotos--principal {
+      grid-area: principal;
+    }
+    .venta-detalle__fotos--resto {
+      grid-area: resto;
+    }
+    .venta-detalle__fotos :global(img) {
+      display: block;
+      width: 100%;
+      height: auto;
+      background-color: rgba(0, 0, 0, 0.12);
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius);
+    }
+    .venta-detalle__texto {
+      grid-area: texto;
+      position: sticky;
+      top: 5.5rem;
+    }
+    .venta-detalle__precio {
+      margin: 0.4rem 0 1.4rem;
+    }
+    .venta-detalle__precio span {
+      display: inline-block;
+      background: var(--accent);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      box-shadow: 5px 5px 0 var(--ink);
+      transform: rotate(-1.5deg);
+      font-family: 'Anton', var(--font-head);
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      line-height: 1.1;
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      padding: 0.3em 0.7em;
+    }
+    .venta-detalle__dueno {
+      margin: 0 0 1rem;
+      font-size: 1.05rem;
+    }
+    .venta-detalle__desc {
+      font-size: 1.02rem;
+      line-height: 1.65;
+    }
+    .venta-detalle__desc p {
+      margin: 0 0 0.9em;
+    }
+    .venta-detalle__aviso {
+      margin: 1rem 0 0;
+      padding: 0.7em 0.9em;
+      border: 2px dashed var(--ink);
+      font-size: 0.92rem;
+    }
+    .venta-detalle__cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6em;
+      min-height: 56px;
+      margin-top: 1.6rem;
+      padding: 0.6em 1.4em;
+      background: var(--ink);
+      color: var(--paper);
+      border: var(--border-w) solid var(--ink);
+      border-radius: 999px;
+      box-shadow: 5px 5px 0 var(--accent);
+      text-decoration: none;
+      font-family: var(--font-head);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      font-size: 1rem;
+      text-align: center;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .venta-detalle__cta:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 7px 7px 0 var(--accent);
+    }
+    .venta-detalle__cta :global(.venta-detalle__cta-icon) {
+      width: 1.5em;
+      height: 1.5em;
+      flex: none;
+    }
+
+    /* Ya se vendió (lo pone VentaAlDia.astro cuando el artículo dejó de salir en BujíaOps). */
+    .venta-detalle__vendido {
+      display: none;
+      margin: 1.4rem 0 0;
+      padding: 0.8em 1em;
+      border: var(--border-w) solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .venta-detalle__vendido strong {
+      display: block;
+      font-family: 'Anton', var(--font-head);
+      font-weight: 400;
+      text-transform: uppercase;
+      font-size: 1.6rem;
+      letter-spacing: 0.04em;
+    }
+    .venta-vendido .venta-detalle__vendido {
+      display: block;
+    }
+    .venta-vendido .venta-detalle__cta {
+      display: none;
+    }
+    .venta-vendido .venta-detalle__precio span {
+      text-decoration: line-through;
+    }
+
+    .venta-mas {
+      margin-top: 3rem;
+      padding-top: 1.6rem;
+      border-top: var(--border-w) solid var(--ink);
+    }
+    .venta-mas h2 {
+      margin: 0 0 1.2rem;
+      font-family: 'Anton', var(--font-head);
+      font-weight: 400;
+      text-transform: uppercase;
+      font-size: 1.5rem;
+    }
+    .venta-mas__grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1.4rem 1.2rem;
+      margin: 0;
+      padding: 0;
+    }
+
+    @media (max-width: 860px) {
+      .venta-detalle__grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'principal' 'texto' 'resto';
+      }
+      .venta-detalle__texto {
+        position: static;
+      }
+    }
+    @media (max-width: 560px) {
+      .venta-mas__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.3rem 0.8rem;
+      }
+    }
+  </style>
+</TallerLayout>

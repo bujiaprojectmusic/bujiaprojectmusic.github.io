@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "workshop": { "name": "Taller de prueba", "url": "https://prueba.bujiops.app" },
+  "saleUrl": "https://prueba.bujiops.app/venta",
+  "items": [
+    {
+      "slug": "bajo-de-prueba-aaa111",
+      "name": "Bajo de prueba",
+      "description": "Primera línea.\nSegunda línea.",
+      "price": null,
+      "currency": "MXN",
+      "url": "https://prueba.bujiops.app/venta/bajo-de-prueba-aaa111",
+      "owner": { "name": "Ana Ruiz", "phone": "55 1234 5678" },
+      "offSite": false,
+      "images": []
+    },
+    {
+      "slug": "pedal-de-prueba-bbb222",
+      "name": "Pedal de prueba",
+      "description": null,
+      "price": 8500,
+      "currency": "MXN",
+      "url": "https://prueba.bujiops.app/venta/pedal-de-prueba-bbb222",
+      "owner": null,
+      "offSite": true,
+      "images": [
+        { "thumbnail": "https://media.bujiops.app/api/media/x/download?variant=thumbnail", "web": "https://media.bujiops.app/api/media/x/download?variant=small" },
+        { "thumbnail": "https://otro-servidor.example/a.jpg", "web": "https://otro-servidor.example/a.jpg" }
+      ]
+    },
+    { "slug": "../escapa", "name": "Slug inválido", "price": 1, "images": [] },
+    { "slug": "sin-nombre-ccc333", "name": "  ", "price": 1, "images": [] }
+  ]
+}

@@ -71,6 +71,12 @@ jobs:
               run_id=""
             fi
           fi
+          # A mano o desde venta.yml (workflow_dispatch) siempre se compila: el
+          # árbol es el mismo pero la venta (BujíaOps) pudo haber cambiado.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "$run_id" ]; then
+            echo "::notice::Corrida manual: se compila de nuevo aunque exista el run $run_id (la venta se lee al compilar)."
+            run_id=""
+          fi
           if [ -n "$run_id" ]; then
             echo "::notice::Árbol $tree ya construido y verificado en el run $run_id: build e impreso se saltan y se publica ese artifact."
           else

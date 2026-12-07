@@ -1,0 +1,78 @@
+---
+// "Compartir" de la venta. Sin JavaScript son dos ligas (WhatsApp y
+// Facebook) con la URL ya puesta. Con JavaScript aparece además un botón que
+// abre la hoja de compartir del teléfono o, en escritorio, copia la liga.
+interface Props {
+  url: string;
+  texto: string;
+}
+const { url, texto } = Astro.props;
+const wa = `https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`;
+const fb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+---
+
+<p class="venta-compartir">
+  <span class="venta-compartir__label">Compartir:</span>
+  <a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+  <a href={fb} target="_blank" rel="noopener noreferrer">Facebook</a>
+  <button type="button" data-compartir data-url={url} data-texto={texto} hidden>Copiar liga</button>
+</p>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-compartir]').forEach((boton) => {
+    const { url = location.href, texto = '' } = boton.dataset;
+    const nativo = typeof navigator.share === 'function';
+    if (nativo) boton.textContent = 'Más…';
+    boton.hidden = false;
+    boton.addEventListener('click', async () => {
+      try {
+        if (nativo) await navigator.share({ title: document.title, text: texto, url });
+        else {
+          await navigator.clipboard.writeText(url);
+          boton.textContent = 'Liga copiada';
+        }
+      } catch {
+        /* la persona cerró la hoja de compartir, o el navegador no dejó copiar */
+      }
+    });
+  });
+</script>
+
+<style>
+  .venta-compartir {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 2rem 0 0;
+    padding-top: 1.2rem;
+    border-top: 2px dashed var(--ink);
+    font-family: var(--font-head);
+    font-size: 0.85rem;
+  }
+  .venta-compartir__label {
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .venta-compartir a,
+  .venta-compartir button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1em;
+    background: transparent;
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 700;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .venta-compartir a:hover,
+  .venta-compartir button:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+</style>
