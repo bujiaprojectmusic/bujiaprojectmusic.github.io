@@ -2,7 +2,7 @@
 title: 'Servicios para tu instrumento'
 image: '/img/placeholder-hero.svg'
 ctaLabel: 'Checa nuestro trabajo'
-ctaHref: '/catalogo'
+ctaHref: '/servicios'
 enabled: true
 order: 1
 ---

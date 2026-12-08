@@ -683,7 +683,7 @@ Cualquier colección de contenido (necesita ser `.mdx`, no `.md`):
 
 - `src/content/posts/` — posts del fanzine
 - `src/content/journal/` — bitácora del taller (se ve en `/archive`)
-- `src/content/catalog/` — descripción larga de productos/servicios (se
-  ve en `/catalogo/[slug]`)
+- `src/content/catalog/` — descripción larga de **productos** (se ve en
+  `/catalogo/[slug]`); los servicios ya no viven acá: vienen de BujíaOps
 - `src/content/about/` — bloques "¿Qué es...?" del home
 - `src/content/pages/` — páginas sueltas del sitio (ver punto 8 arriba)

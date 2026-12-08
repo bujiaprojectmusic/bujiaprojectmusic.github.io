@@ -314,7 +314,7 @@ pinta con su propio estilo en `/venta` y `/venta/<artículo>`.
   2. [`.github/workflows/venta.yml`](.github/workflows/venta.yml) revisa cada
      media hora si la venta cambió (compara su huella con
      `/venta/huella.txt`) y, sólo si cambió, dispara el deploy. Para no
-     esperar: *Actions → Venta al día → Run workflow*.
+     esperar: *Actions → Venta y servicios al día → Run workflow*.
 - **El botón «Me interesa por WhatsApp»** le escribe al taller, o al dueño si
   el artículo es de un tercero (misma regla que la página del taller en
   BujíaOps), con el nombre del artículo y su liga ya escritos.
@@ -331,6 +331,109 @@ pinta con su propio estilo en `/venta` y `/venta/<artículo>`.
 - **Sin red o para pruebas:** `VENTA_JSON=tests/fixtures/venta.json npm run dev`.
 - **Pruebas:** `npm run test:content` (contrato, precios, WhatsApp, huella) y
   `npm run test:web` (vista previa para compartir y puesta al día, sobre `dist/`).
+
+## Servicios (desde BujíaOps)
+
+Los servicios del taller **tampoco se escriben en este repo**: ya no hay
+`.mdx` de `category: 'servicio'` en `src/content/catalog/` (su texto anterior
+quedó en [`docs/servicios-contenido-anterior.md`](docs/servicios-contenido-anterior.md)
+para pasarlo a BujíaOps). Se capturan en BujíaOps (*Ajustes → Página del
+taller → Servicios*) y el sitio los pinta con su propio estilo.
+
+- **De dónde sale:** `GET /servicios.json` del mismo servidor que `venta.json`
+  (contrato `servicios.json` v1: público, sólo lectura, sin llave; `404` =
+  página del taller sin publicar). La dirección se deriva de `VENTA_URL` en
+  [`scripts/servicios/servicios.mjs`](scripts/servicios/servicios.mjs), que
+  también calcula la huella.
+- **Se lee al compilar** ([`src/lib/servicios.ts`](src/lib/servicios.ts)): las
+  páginas salen estáticas, con las fotos bajadas y optimizadas (AVIF/WebP,
+  servidas desde este dominio; el sitio no depende de BujíaOps para
+  enseñarlas). Dónde se ven: `/servicios` (todos), `/catalogo` (servicios y,
+  si algún día hay, productos), la sección «Nuestros servicios» de la home y
+  `/catalogo/<slug>` (descripción, «Incluye», «Cuánto tarda» y todas las fotos).
+- **Precio:** «Desde $500» (el `min`); si `min` = `max`, «$500 MXN»; sin
+  precio en BujíaOps, no se enseña ninguno. **Orden:** el del JSON.
+- **Las cuatro direcciones de siempre** (`/catalogo/servicio-express`,
+  `ajuste-basico`, `ajuste-completo`, `ajuste-premium`) siguen existiendo
+  mientras BujíaOps publique los servicios con esos mismos slugs. Si falta
+  alguno, el build imprime un `AVISO` (no falla) y esa dirección queda en 404.
+- **Un slug que cambió, redirige.** En BujíaOps de producción el servicio
+  express se llama `ajuste-express`, así que `/catalogo/servicio-express`
+  redirige a `/catalogo/ajuste-express`. GitHub Pages no tiene redirecciones de
+  servidor: cada una es una página estática con `<meta http-equiv="refresh">`
+  y `<link rel="canonical">` (lo que genera `Astro.redirect` en el build, igual
+  que las URLs viejas del fanzine), fuera del sitemap. Se declaran en
+  `REDIRECCIONES_DE_SLUG` ([`src/lib/redirecciones.ts`](src/lib/redirecciones.ts)):
+  una línea por redirección. Sólo se genera si el destino existe y la
+  dirección anterior no es hoy un servicio real; si no, no hay redirección (y
+  el `AVISO` de arriba vuelve a avisar).
+- **Se mantiene al día** con el mismo workflow de la venta
+  ([`venta.yml`](.github/workflows/venta.yml), «Venta y servicios al día»):
+  cada media hora compara la huella viva con `/servicios/huella.txt` y, si
+  cualquiera (venta, servicios o datos del taller) cambió, dispara **un** deploy. No
+  hay JavaScript en el navegador que vuelva a leer los servicios: un cambio
+  se ve cuando termina el deploy.
+- **Si BujíaOps no contesta al compilar** (o no trae ningún servicio), el
+  build de CI falla en vez de publicar el sitio sin servicios; se vuelve a
+  correr. En local sólo avisa y sigue con la lista vacía. Para vaciarlos a
+  propósito en CI: `SERVICIOS_PERMITIR_VACIO=1`.
+- **Sin red o para pruebas:**
+  `SERVICIOS_JSON=tests/fixtures/servicios.json npm run dev` (las fotos del
+  fixture apuntan a `media.bujiops.app`: sin acceso a ese servidor el build
+  no puede bajarlas; usa un JSON con `images: []`).
+- **Pruebas:** `npm run test:content` (contrato, precios, huella, falla en CI)
+  y `npm run test:web` (páginas y fotos sobre `dist/`).
+
+## Datos del taller (desde BujíaOps)
+
+El **horario, la ubicación, el contacto y el equipo** tampoco se escriben sólo
+en este repo: se capturan en BujíaOps (*Ajustes → Página del taller*) y salen
+por `GET /taller.json` (contrato `taller.json` v1, spec 097 de BujíaOps:
+público, sólo lectura, sin llave; `404` = página del taller sin publicar). La
+dirección se deriva de `VENTA_URL` en
+[`scripts/taller/taller.mjs`](scripts/taller/taller.mjs), que también calcula la
+huella. Se lee **al compilar** ([`src/lib/taller.ts`](src/lib/taller.ts)); la
+mezcla con el respaldo está en [`src/lib/tallerDatos.ts`](src/lib/tallerDatos.ts).
+
+| Dato | De dónde | Dónde se ve |
+|---|---|---|
+| Horario (`branches[0].hours.week`) | BujíaOps; días consecutivos iguales se juntan («Lunes a jueves») | footer de todas las páginas del taller, «Dónde estamos» en `/nosotros`, pie del fanzine (`BaseLayout`), JSON-LD |
+| Dirección y mapa (`branches[0].address`, `location`) | BujíaOps; el mapa busca por coordenadas si las hay, si no por la dirección | footer, «Dónde estamos», JSON-LD (`streetAddress`, `geo`, `hasMap`) |
+| WhatsApp, correo (`contact`) | BujíaOps; el WhatsApp se vuelve `https://wa.me/<número>` | footer, «Dónde estamos», íconos de redes del header y «Síguenos», botón «Me interesa por WhatsApp» de `/venta/<artículo>`, JSON-LD |
+| Teléfono de llamadas (`contact.callPhone`, o el de la sucursal) | BujíaOps | sólo el `telephone` del JSON-LD |
+| Equipo (`team`) | BujíaOps; fotos por `astro:assets` como las de servicios | componente [`Equipo.astro`](src/components/taller/Equipo.astro), **todavía no puesto en ninguna página** (hoy el sitio no muestra equipo): `<Equipo />` en un MDX |
+
+- **Regla de respaldo:** lo que BujíaOps no trae —una sección en `null` (el
+  taller la ocultó), vacía, o un dato ilegible (teléfono de menos de 10 dígitos,
+  correo sin `@`, un día abierto sin horas)— el sitio **lo conserva como está
+  escrito a mano en [`src/data/taller.ts`](src/data/taller.ts)**: nunca se queda
+  una página sin horario o sin teléfono. Es dato por dato (el horario puede venir
+  de BujíaOps y el correo del respaldo). El log del build lo dice:
+  `[taller] BujíaOps: direccion=bujiaops … email=respaldo`. El **equipo** es la
+  excepción: no hay equipo escrito a mano, así que sin equipo en BujíaOps no se
+  pinta nada.
+- **Sólo se usan estas cuatro cosas.** Quiénes somos, preguntas y galería del
+  JSON no se leen, y no entran a la huella. Con varias sucursales sólo se usa la
+  primera (el sitio tiene un local). Las excepciones de horario (`upcoming`:
+  «cerrado el 25 de diciembre») no se enseñan: el sitio nunca las tuvo.
+- **Sigue a mano, a propósito:** redes sociales (Facebook, Instagram), el
+  bloque de contraportada y los rellenos del **fanzine** (`DatosTaller`,
+  `Relleno`, `vol-00`), porque tienen gemelo Typst que lee `src/data/taller.ts`
+  (`npm run print`) y un volumen impreso no debe cambiar solo.
+- **Se mantiene al día** con el mismo workflow
+  ([`venta.yml`](.github/workflows/venta.yml)): compara la huella viva con
+  `/taller/huella.txt` y republica si difieren. Un `404` de BujíaOps no
+  republica (todo está en el respaldo).
+- **Si BujíaOps no contesta al compilar** (red, 5xx, otra versión del contrato),
+  el build de CI **falla**; en local sólo avisa y sigue con lo escrito a mano. Un
+  `404` no es falla: todo cae al respaldo.
+- **Sin red o para pruebas:**
+  `TALLER_JSON=tests/fixtures/taller.json npm run dev` (la foto de Ricardo en el
+  fixture apunta a `media.bujiops.app`: sin acceso a ese servidor, sólo
+  fallaría el build si `<Equipo />` estuviera en una página).
+- **Pruebas:** `npm run test:content` (contrato, horario, mapa, respaldo,
+  huella, falla en CI) y `npm run test:web` (footer, «Dónde estamos», JSON-LD y
+  la redirección de `servicio-express` sobre `dist/`).
 
 ## Presupuesto de datos (issue #8)
 
@@ -369,10 +472,10 @@ Todo vive en `src/config/site.ts`:
 - `fonts` → tipografía de cuerpo y de titulares (Space Mono por default).
 - `social`, `site` → título, tagline, redes.
 
-La **dirección, el horario, el WhatsApp y la liga al mapa** del taller
-viven en `src/data/taller.ts` (único lugar): de ahí salen el footer, el
-bloque "Dónde estamos" de /nosotros y los datos estructurados JSON-LD
-(`LocalBusiness`). Para cambiar de local u horario, tocá sólo ese archivo.
+La **dirección, el horario, el WhatsApp, el correo y la liga al mapa** del
+taller se capturan en BujíaOps y el sitio los lee al compilar (ver
+[Datos del taller](#datos-del-taller-desde-bujíaops)). `src/data/taller.ts`
+sigue siendo el **respaldo**: lo que BujíaOps no trae se queda como está ahí.
 
 Los valores se inyectan como CSS custom properties (`--paper`, `--ink`,
 `--accent`, `--font-body`, `--font-head`) desde `BaseLayout.astro`, y los

@@ -1,16 +1,14 @@
 ---
-import { getCollection } from 'astro:content';
 import TallerLayout from '../../layouts/TallerLayout.astro';
 import TallerCover from '../../components/taller/TallerCover.astro';
 import CatalogCard from '../../components/taller/CatalogCard.astro';
 import SectionLabel from '../../components/taller/SectionLabel.astro';
-import { groupCatalogItems } from '../../lib/catalog';
+import { cargarCatalogo, groupCatalogItems } from '../../lib/catalog';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const withBase = (href: string) => (/^https?:\/\//.test(href) ? href : `${base}${href}`);
 
-const allItems = await getCollection('catalog', ({ data }) => data.enabled);
-const items = allItems.sort((a, b) => a.data.order - b.data.order);
+const items = await cargarCatalogo();
 const groups = groupCatalogItems(items);
 ---
 

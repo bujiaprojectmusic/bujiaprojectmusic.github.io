@@ -1,12 +1,17 @@
-name: Venta al día
+name: Venta y servicios al día
 
-# La venta (/venta) se compila con lo que BujíaOps tenía en ese momento. Este
-# workflow revisa cada media hora si cambió algo (alta, precio, vendido): compara
-# la huella de la venta viva con la publicada en /venta/huella.txt y, sólo si
-# difieren, dispara el deploy. Si no cambió nada no compila nada (~15 s).
+# La venta (/venta), los servicios (/servicios, /catalogo) y los datos del
+# taller (horarios, ubicación, contacto y equipo) se compilan con lo que
+# BujíaOps tenía en ese momento. Este workflow revisa cada media hora si
+# cambió algo (alta, precio, vendido, un servicio editado, un horario): compara
+# la huella viva con la publicada en /venta/huella.txt, /servicios/huella.txt y
+# /taller/huella.txt y, si alguna difiere, dispara el deploy (una sola vez).
+# Si no cambió nada no compila nada (~15 s).
 #
 # Mientras llega el siguiente deploy, el propio sitio ya esconde lo vendido y
 # enseña lo nuevo desde el navegador (src/components/taller/VentaAlDia.astro).
+# Los servicios y los datos del taller no tienen esa puesta al día: se ven
+# nuevos en el deploy.
 #
 # Ojo: GitHub apaga los `schedule` de un repo sin actividad por 60 días; se
 # reactiva desde la pestaña Actions. También se puede correr a mano ahí mismo.
@@ -34,8 +39,16 @@ jobs:
         id: venta
         run: node scripts/venta/venta.mjs --comparar https://bujiaprojectmusic.com/venta/huella.txt >> "$GITHUB_OUTPUT"
 
+      - name: ¿Cambiaron los servicios?
+        id: servicios
+        run: node scripts/servicios/servicios.mjs --comparar https://bujiaprojectmusic.com/servicios/huella.txt >> "$GITHUB_OUTPUT"
+
+      - name: ¿Cambiaron los datos del taller?
+        id: taller
+        run: node scripts/taller/taller.mjs --comparar https://bujiaprojectmusic.com/taller/huella.txt >> "$GITHUB_OUTPUT"
+
       - name: Republicar el sitio
-        if: steps.venta.outputs.cambio == 'true'
+        if: steps.venta.outputs.cambio == 'true' || steps.servicios.outputs.cambio == 'true' || steps.taller.outputs.cambio == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yml --repo "${{ github.repository }}" --ref main

@@ -2,9 +2,13 @@
 // Datos estructurados schema.org (LocalBusiness) del taller para el
 // <head>: nombre, dirección (PostalAddress), horario
 // (openingHoursSpecification, un bloque por rango), teléfono (WhatsApp),
-// mapa y redes. Todo sale de src/data/taller.ts y site.ts.
+// mapa y redes. Salen de BujíaOps (src/lib/taller.ts, con src/data/taller.ts
+// de respaldo) y de site.ts.
 import { site, social } from '../../config/site';
-import { direccion, horario, mapa, whatsapp, contacto } from '../../data/taller';
+import { direccion as direccionRespaldo } from '../../data/taller';
+import { datosDelTaller } from '../../lib/taller';
+
+const { direccion, horario, mapa, geo, whatsapp, telefono, email, origen } = await datosDelTaller();
 
 const siteUrl = (Astro.site ?? new URL('https://bujiaprojectmusic.com')).href.replace(/\/$/, '');
 
@@ -15,16 +19,23 @@ const data = {
   name: site.title,
   description: site.tagline,
   url: siteUrl,
-  telephone: whatsapp.e164,
-  email: contacto.email,
+  telephone: telefono,
+  email,
+  // BujíaOps da la dirección como un solo texto (sin calle/ciudad/estado por
+  // separado): va entera en `streetAddress`. Con el respaldo, desglosada.
   address: {
     '@type': 'PostalAddress',
-    streetAddress: `${direccion.calle}, ${direccion.colonia}`,
-    addressLocality: direccion.ciudad,
-    addressRegion: direccion.estado,
-    ...(direccion.cp ? { postalCode: direccion.cp } : {}),
-    addressCountry: direccion.paisISO,
+    ...(origen.direccion === 'bujiaops'
+      ? { streetAddress: direccion.texto }
+      : {
+          streetAddress: `${direccionRespaldo.calle}, ${direccionRespaldo.colonia}`,
+          addressLocality: direccionRespaldo.ciudad,
+          addressRegion: direccionRespaldo.estado,
+          ...(direccionRespaldo.cp ? { postalCode: direccionRespaldo.cp } : {}),
+        }),
+    addressCountry: direccionRespaldo.paisISO,
   },
+  ...(geo ? { geo: { '@type': 'GeoCoordinates', latitude: geo.latitude, longitude: geo.longitude } } : {}),
   hasMap: mapa.url,
   openingHoursSpecification: horario
     .filter((b) => b.abre && b.cierra)

@@ -1,4 +1,4 @@
-import { direccionTexto, horario, whatsapp as whatsappTaller, contacto as contactoTaller } from '../data/taller';
+import { whatsapp as whatsappTaller } from '../data/taller';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Configuración central del sitio y del tema.
@@ -84,7 +84,7 @@ export const taller = {
   nav: [
     { label: 'Home', href: '/' },
     { label: 'Nosotros', href: '/nosotros' },
-    { label: 'Servicios', href: '/catalogo' },
+    { label: 'Servicios', href: '/servicios' },
     { label: 'En venta', href: '/venta' },
     { label: 'Blog', href: '/archive' },
     { label: 'Fanzine', href: '/fanzine' },
@@ -144,7 +144,8 @@ export const taller = {
   },
 
   // Sección de catálogo (productos + servicios) debajo del hero. Los
-  // ítems salen de src/content/catalog/*.md. `limit` es cuántos se
+  // servicios salen de BujíaOps (src/lib/servicios.ts) y los productos, si hay, de
+  // src/content/catalog/*.md. `limit` es cuántos se
   // muestran en la home antes del botón "Ver todo" (que linkea a
   // /catalogo, con el listado completo).
   catalog: {
@@ -153,10 +154,22 @@ export const taller = {
     subtitle: 'Conoce los servicios que ofrecemos para tu instrumento',
     limit: 6,
     ctaLabel: 'Ver todo',
-    ctaHref: '/catalogo',
+    ctaHref: '/servicios',
     // Esquema de color de la sección (rosa | acido | azul | negro, ver
     // colorSchemes acá abajo).
     colorScheme: 'taller' as const,
+  },
+
+  // Página /servicios: los servicios NO se escriben en este repo, se capturan
+  // en BujíaOps (Ajustes → Página del taller → Servicios) y el sitio los lee
+  // al compilar (src/lib/servicios.ts; la dirección está en
+  // scripts/servicios/servicios.mjs). Acá sólo van los textos y el color.
+  servicios: {
+    tag: 'Servicios',
+    title: 'Servicios',
+    subtitle: 'Lo que hacemos en el taller',
+    description: 'Ajustes, reparaciones, modificaciones y construcción de instrumentos.',
+    colorScheme: 'azul' as const,
   },
 
   // Páginas /venta y /venta/<artículo>: lo que el taller tiene en venta.
@@ -218,17 +231,12 @@ export const taller = {
       action: '',
     },
 
-    // Datos de contacto del taller físico. La dirección, el horario y el
-    // WhatsApp NO se escriben acá: salen de src/data/taller.ts (único
-    // lugar donde se cambian). Cualquier campo vacío no se muestra.
+    // Contacto del taller físico (dirección, WhatsApp, correo y horario).
+    // Aquí sólo se prende o apaga el bloque: los DATOS salen de BujíaOps
+    // (taller.json, src/lib/taller.ts) y, donde BujíaOps no trae dato, de lo
+    // escrito a mano en src/data/taller.ts (respaldo).
     contact: {
       enabled: true,
-      address: direccionTexto,
-      phone: whatsappTaller.numero,
-      email: contactoTaller.email,
-      // Horario estructurado (ver src/data/taller.ts); el footer lo pinta
-      // como lista, un renglón por bloque, con el domingo como "Cerrado".
-      hours: horario,
     },
 
     // Links legales/institucionales (política de privacidad, cambios y

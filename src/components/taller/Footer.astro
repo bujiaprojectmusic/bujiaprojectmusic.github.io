@@ -1,15 +1,17 @@
 ---
 // Footer del sitio del taller: newsletter (opcional), contacto (opcional),
 // redes sociales, links legales y copyright. Fondo negro, a tono con el
-// header fijo. Todo sale de taller.footer / taller.social en
-// src/config/site.ts — acá sólo se arma el markup según lo que esté
-// habilitado.
+// header fijo. Qué bloques se enseñan sale de taller.footer / taller.social
+// en src/config/site.ts; los DATOS (dirección, WhatsApp, correo, horario)
+// vienen de BujíaOps (src/lib/taller.ts) con lo escrito a mano de respaldo.
+// Acá sólo se arma el markup según lo que esté habilitado.
 import { taller } from '../../config/site';
-import { mapa, whatsapp } from '../../data/taller';
+import { datosDelTaller } from '../../lib/taller';
 import Icon from './Icon.astro';
 import Horario from './Horario.astro';
 
 const { newsletter, contact, legalLinks } = taller.footer;
+const datos = await datosDelTaller();
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const withBase = (href: string) => `${base}${href}`;
 
@@ -17,12 +19,12 @@ const withBase = (href: string) => `${base}${href}`;
 // como lista (<Horario />), un renglón por bloque.
 const contactRows = contact.enabled
   ? [
-      { label: 'Dirección', value: contact.address, href: mapa.url, external: true },
-      { label: 'WhatsApp', value: whatsapp.numeroTexto, href: whatsapp.url, external: true },
-      { label: 'Correo', value: contact.email, href: `mailto:${contact.email}`, external: false },
+      { label: 'Dirección', value: datos.direccion.texto, href: datos.mapa.url, external: true },
+      { label: 'WhatsApp', value: datos.whatsapp.numeroTexto, href: datos.whatsapp.url, external: true },
+      { label: 'Correo', value: datos.email, href: `mailto:${datos.email}`, external: false },
     ].filter((row) => row.value)
   : [];
-const showHours = contact.enabled && contact.hours.length > 0;
+const showHours = contact.enabled && datos.horario.length > 0;
 
 const year = new Date().getFullYear();
 ---

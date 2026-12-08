@@ -1,33 +1,40 @@
 ---
 // Tarjeta de un producto/servicio del catálogo. Se reusa en la home
-// (CatalogSection) y en /catalogo (listado completo).
-import type { CollectionEntry } from 'astro:content';
+// (CatalogSection), en /catalogo (listado completo) y en /servicios.
+// Los servicios traen su foto de BujíaOps (se baja y optimiza al compilar,
+// VentaFoto.astro); los productos, la del repo.
+import type { CatalogoItem } from '../../lib/catalog';
 import OptimizedImage from '../OptimizedImage.astro';
+import VentaFoto from './VentaFoto.astro';
 
 interface Props {
-  item: CollectionEntry<'catalog'>;
+  item: CatalogoItem;
   href: string;
+  /** true sólo para la primera tarjeta si está arriba del doblez (LCP). */
+  priority?: boolean;
 }
 
-const { item, href } = Astro.props;
-const { name, price, currency, image, soldOut } = item.data;
-const formatPrice = (p: number, c: string) => `$${p.toLocaleString('es-MX')} ${c}`;
+const { item, href, priority = false } = Astro.props;
+const { name, priceLabel, image, foto, resumen, soldOut } = item;
+const tamanos = '(max-width: 640px) calc(100vw - 48px), (max-width: 1000px) 46vw, 340px';
 ---
 
 <a href={href} class="catalog-card">
   <span class="catalog-card__img">
-    <OptimizedImage
-      src={image}
-      alt=""
-      class="catalog-card__pic"
-      widths={[320, 480, 640, 960]}
-      sizes="(max-width: 640px) calc(100vw - 48px), (max-width: 1000px) 46vw, 340px"
-      print={false}
-    />
+    {
+      foto ? (
+        <VentaFoto src={foto} alt="" class="catalog-card__pic" widths={[320, 480, 640, 720]} sizes={tamanos} priority={priority} />
+      ) : image ? (
+        <OptimizedImage src={image} alt="" class="catalog-card__pic" widths={[320, 480, 640, 960]} sizes={tamanos} print={false} />
+      ) : (
+        <span class="catalog-card__sinfoto" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
+      )
+    }
     {soldOut && <span class="catalog-card__badge">Agotado</span>}
   </span>
   <span class="catalog-card__name">{name}</span>
-  {price != null && <span class="catalog-card__price">{formatPrice(price, currency)}</span>}
+  {priceLabel && <span class="catalog-card__price">{priceLabel}</span>}
+  {resumen && <span class="catalog-card__resumen">{resumen}</span>}
 </a>
 
 <style>
@@ -55,6 +62,18 @@ const formatPrice = (p: number, c: string) => `$${p.toLocaleString('es-MX')} ${c
     height: 100%;
     object-fit: cover;
     object-position: center;
+  }
+  .catalog-card__img :global(picture) {
+    display: contents;
+  }
+  .catalog-card__sinfoto {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: 'Anton', var(--font-head);
+    font-size: 4rem;
+    opacity: 0.35;
   }
   .catalog-card:hover .catalog-card__img {
     box-shadow: 6px 6px 0 var(--accent);
@@ -86,5 +105,16 @@ const formatPrice = (p: number, c: string) => `$${p.toLocaleString('es-MX')} ${c
     color: var(--accent);
     font-size: 0.9rem;
     margin-top: 0.2rem;
+  }
+  /* Descripción del servicio: tres renglones y puntos suspensivos. */
+  .catalog-card__resumen {
+    margin-top: 0.4rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 </style>

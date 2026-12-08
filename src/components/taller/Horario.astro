@@ -1,13 +1,15 @@
 ---
 // Horario del taller como lista legible (móvil y escritorio), un renglón
 // por bloque, el domingo como "Cerrado". Los datos salen de
-// src/data/taller.ts. Lo usan el footer y el bloque de ubicación.
-import { horario } from '../../data/taller';
+// BujíaOps (taller.json; src/lib/taller.ts), con lo escrito a mano en
+// src/data/taller.ts como respaldo. Lo usan el footer y el bloque de ubicación.
+import { datosDelTaller } from '../../lib/taller';
 
 interface Props {
   class?: string;
 }
 const { class: className } = Astro.props;
+const { horario } = await datosDelTaller();
 ---
 
 <dl class:list={['horario', className]}>

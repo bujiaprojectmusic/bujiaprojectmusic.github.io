@@ -1,0 +1,89 @@
+---
+// Cuerpo de /catalogo/<slug> para un servicio de BujíaOps: descripción,
+// «Incluye», «Cuánto tarda» y las fotos que sobran después de la principal
+// (la principal la pinta la página, en el recuadro de la izquierda). Va dentro
+// de `.post-body`, así que hereda los encabezados y párrafos del sitio.
+import VentaFoto from './VentaFoto.astro';
+import { parrafosDe, type Servicio } from '../../lib/servicios';
+
+interface Props {
+  servicio: Servicio;
+}
+
+const { servicio } = Astro.props;
+const parrafos = parrafosDe(servicio.description);
+const resto = servicio.images.slice(1);
+---
+
+{parrafos.map((p) => <p>{p}</p>)}
+
+{
+  servicio.includes.length > 0 && (
+    <>
+      <h2>Incluye</h2>
+      <ul class="servicio-incluye">
+        {servicio.includes.map((t) => <li>{t}</li>)}
+      </ul>
+    </>
+  )
+}
+
+{
+  servicio.duration && (
+    <>
+      <h2>Cuánto tarda</h2>
+      <p>{servicio.duration}</p>
+    </>
+  )
+}
+
+{
+  resto.length > 0 && (
+    <ul class="servicio-fotos" aria-label={`Más fotos de ${servicio.name}`}>
+      {resto.map((f, i) => (
+        <li>
+          <VentaFoto src={f.web} alt={`${servicio.name}, foto ${i + 2}`} widths={[240, 360, 540]} sizes="(max-width: 720px) calc(50vw - 36px), 200px" />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+<style>
+  /* flow-root: la lista se queda al lado de la foto flotante y no se envuelve debajo de ella. */
+  .servicio-incluye {
+    display: flow-root;
+    margin: 0 0 1rem;
+    padding-left: 1.3em;
+    text-align: left;
+  }
+  .servicio-incluye li {
+    margin-bottom: 0.4em;
+  }
+  /* Galería chica: después del texto y debajo de la foto principal (que flota a la izquierda). */
+  .servicio-fotos {
+    clear: both;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 0.8rem;
+    margin: 1.6rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .servicio-fotos li {
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    border: var(--border-w) solid var(--ink);
+    border-radius: var(--radius);
+    background-color: rgba(127, 127, 127, 0.15);
+  }
+  .servicio-fotos :global(picture) {
+    display: contents;
+  }
+  .servicio-fotos :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

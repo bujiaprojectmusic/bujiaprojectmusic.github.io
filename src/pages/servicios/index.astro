@@ -1,0 +1,33 @@
+---
+// /servicios: lo que hace el taller. Los servicios vienen de BujíaOps al
+// compilar (src/lib/servicios.ts), en el orden que tengan allá; los textos de
+// la página, de taller.servicios (site.ts). Cada tarjeta lleva a su detalle
+// en /catalogo/<slug> (esas direcciones ya existían y se conservan).
+import TallerLayout from '../../layouts/TallerLayout.astro';
+import TallerCover from '../../components/taller/TallerCover.astro';
+import CatalogCard from '../../components/taller/CatalogCard.astro';
+import { itemsDeServicios } from '../../lib/catalog';
+import { taller } from '../../config/site';
+import { withBase } from '../../utils/withBase';
+
+const items = await itemsDeServicios();
+const { servicios } = taller;
+---
+
+<TallerLayout title={servicios.title} description={servicios.description}>
+  <div class="container-wide">
+    <TallerCover tag={servicios.tag} title={servicios.title} subtitle={servicios.subtitle} colorScheme={servicios.colorScheme}>
+      <div class="servicios-grid">
+        {items.map((item, i) => <CatalogCard item={item} href={withBase(`/catalogo/${item.slug}`)} priority={i === 0} />)}
+      </div>
+    </TallerCover>
+  </div>
+
+  <style>
+    .servicios-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.6rem 1.1rem;
+    }
+  </style>
+</TallerLayout>

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "workshop": {
+    "name": "Taller de prueba",
+    "url": "https://prueba.bujiops.app",
+    "logo": null,
+    "brandColor": "#e94b3c",
+    "tagline": "Taller de ajuste y reparación de guitarras"
+  },
+  "about": { "title": "Quiénes somos", "text": "Texto de prueba que el sitio no usa.", "image": null },
+  "team": [
+    {
+      "name": "Ricardo Pérez",
+      "role": "Fundador, luthier y guitar tech.",
+      "photo": {
+        "thumbnail": "https://media.bujiops.app/api/media/prueba-equipo-1/download?variant=thumbnail",
+        "web": "https://media.bujiops.app/api/media/prueba-equipo-1/download?variant=small"
+      }
+    },
+    { "name": "Ale", "role": "Guitar tech, ajustes y mantenimiento de instrumentos.", "photo": null }
+  ],
+  "branches": [
+    {
+      "name": "Texcoco",
+      "address": "C. Abasolo 105, El Carmen, 56140 Texcoco de Mora, Méx., México",
+      "phone": "55 5550 0143",
+      "location": { "latitude": 19.5, "longitude": -98.88, "placeId": null },
+      "hours": {
+        "timezone": "America/Mexico_City",
+        "week": [
+          { "weekday": 1, "isClosed": false, "opensAt": "10:00", "closesAt": "18:00" },
+          { "weekday": 2, "isClosed": false, "opensAt": "10:00", "closesAt": "18:00" },
+          { "weekday": 3, "isClosed": false, "opensAt": "10:00", "closesAt": "18:00" },
+          { "weekday": 4, "isClosed": false, "opensAt": "10:00", "closesAt": "18:00" },
+          { "weekday": 5, "isClosed": false, "opensAt": "10:00", "closesAt": "17:00" },
+          { "weekday": 6, "isClosed": false, "opensAt": "10:00", "closesAt": "15:30" },
+          { "weekday": 0, "isClosed": true, "opensAt": null, "closesAt": null }
+        ],
+        "upcoming": [{ "date": "2026-12-25", "label": "Navidad", "isClosed": true, "opensAt": null, "closesAt": null }]
+      }
+    }
+  ],
+  "contact": {
+    "whatsappPhone": "55 5550 0142",
+    "callPhone": "55 5550 0143",
+    "email": "taller@example.com",
+    "websiteUrl": "https://prueba.bujiops.app",
+    "googleReviewUrl": null
+  },
+  "faqs": null,
+  "gallery": null,
+  "links": { "services": "https://prueba.bujiops.app/servicios.json", "sale": "https://prueba.bujiops.app/venta.json" }
+}

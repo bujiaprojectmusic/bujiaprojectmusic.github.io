@@ -1,14 +1,12 @@
 ---
-// Sección "Nuestros productos" debajo del hero: productos y servicios
-// que salen de src/content/catalog/*.md — agregar/quitar/editar uno es
-// agregar/borrar/editar un .md ahí, sin tocar este componente. Se
-// muestran agrupados por tag (Productos / Servicios). Cada ítem se
-// prende/apaga con su propio `enabled`; la sección entera se apaga con
-// taller.catalog.enabled en site.ts. Usa el mismo sistema de esquemas de
+// Sección "Nuestros servicios" debajo del hero. Los SERVICIOS vienen de
+// BujíaOps al compilar (src/lib/servicios.ts); los productos, si los hay,
+// de src/content/catalog/*.md (category: 'producto'). Se muestran
+// agrupados por tag (Productos / Servicios). La sección entera se apaga
+// con taller.catalog.enabled en site.ts. Usa el mismo sistema de esquemas de
 // color (rosa/acido/azul/negro) que las secciones del fanzine.
-import { getCollection } from 'astro:content';
 import { taller } from '../../config/site';
-import { groupCatalogItems } from '../../lib/catalog';
+import { cargarCatalogo, groupCatalogItems } from '../../lib/catalog';
 import CatalogCard from './CatalogCard.astro';
 import SectionLabel from './SectionLabel.astro';
 import StickerTitle from './StickerTitle.astro';
@@ -17,8 +15,7 @@ import PunkButton from './PunkButton.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const withBase = (href: string) => (/^https?:\/\//.test(href) ? href : `${base}${href}`);
 
-const allItems = taller.catalog.enabled ? await getCollection('catalog', ({ data }) => data.enabled) : [];
-const sorted = allItems.sort((a, b) => a.data.order - b.data.order);
+const sorted = taller.catalog.enabled ? await cargarCatalogo() : [];
 const items = sorted.slice(0, taller.catalog.limit);
 const hasMore = sorted.length > items.length;
 const groups = groupCatalogItems(items);

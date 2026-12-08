@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "workshop": {
+    "name": "Taller de prueba",
+    "url": "https://prueba.bujiops.app"
+  },
+  "servicesUrl": "https://prueba.bujiops.app/#servicios",
+  "services": [
+    {
+      "slug": "ajuste-express",
+      "name": "Servicio Express",
+      "description": "Cambio de cuerdas, limpieza básica y revisión rápida para dejar tu instrumento listo para tocar.\n\nEs para instrumentos que no necesitan un ajuste completo. Las cuerdas van por separado: puedes traer las tuyas o preguntarnos por las que tenemos en el taller.",
+      "includes": [
+        "Retiro de cuerdas viejas.",
+        "Limpieza básica del instrumento.",
+        "Instalación de cuerdas nuevas.",
+        "Templado de cuerdas.",
+        "Afinación.",
+        "Lubricación de puntos de fricción.",
+        "Revisión rápida del estado general."
+      ],
+      "duration": "20 a 30 minutos",
+      "price": {
+        "min": 200,
+        "max": 200,
+        "currency": "MXN"
+      },
+      "images": [
+        {
+          "thumbnail": "https://media.bujiops.app/api/media/prueba-1/download?variant=thumbnail",
+          "web": "https://media.bujiops.app/api/media/prueba-1/download?variant=small"
+        }
+      ]
+    },
+    {
+      "slug": "ajuste-basico",
+      "name": "Ajuste Básico",
+      "description": "Corrección y mantenimiento para instrumentos que están en buenas condiciones pero necesitan volver a quedar cómodos y afinados.",
+      "includes": [
+        "Todo lo del Servicio Express.",
+        "Ajuste de curvatura del brazo (alma).",
+        "Ajuste de acción o altura de cuerdas.",
+        "Ajuste del radio de las cuerdas.",
+        "Ajuste de altura de cejuela cuando sea necesario.",
+        "Octavación / quintado.",
+        "Revisión general del instrumento."
+      ],
+      "duration": "1 día",
+      "price": {
+        "min": 500,
+        "max": 500,
+        "currency": "MXN"
+      },
+      "images": [
+        {
+          "thumbnail": "https://media.bujiops.app/api/media/prueba-2/download?variant=thumbnail",
+          "web": "https://media.bujiops.app/api/media/prueba-2/download?variant=small"
+        },
+        {
+          "thumbnail": "https://media.bujiops.app/api/media/prueba-3/download?variant=thumbnail",
+          "web": "https://media.bujiops.app/api/media/prueba-3/download?variant=small"
+        }
+      ]
+    },
+    {
+      "slug": "ajuste-completo",
+      "name": "Ajuste Completo",
+      "description": "Nuestro servicio recomendado: ajuste, limpieza, trastes, electrónica y revisión general del instrumento.",
+      "includes": [
+        "Todo lo del Ajuste Básico.",
+        "Ajuste de altura de pastillas.",
+        "Revisión y ajuste de tornillería general.",
+        "Limpieza del instrumento.",
+        "Limpieza e hidratación del diapasón.",
+        "Pulido de trastes.",
+        "Revisión y mantenimiento básico de electrónica.",
+        "Revisión general del estado de los trastes."
+      ],
+      "duration": "1 día",
+      "price": {
+        "min": 650,
+        "max": 650,
+        "currency": "MXN"
+      },
+      "images": []
+    },
+    {
+      "slug": "ajuste-premium",
+      "name": "Ajuste Premium",
+      "description": "Mantenimiento profundo para instrumentos que llevan mucho tiempo sin servicio o necesitan una limpieza y revisión más completa.",
+      "includes": [
+        "Todo lo del Ajuste Completo.",
+        "Limpieza profunda de herrajes.",
+        "Limpieza y lubricación de afinadores.",
+        "Limpieza profunda de cuerpo y brazo.",
+        "Revisión detallada de tornillería y hardware.",
+        "Reemplazo de tornillería en mal estado cuando sea necesario.",
+        "Revisión general del instrumento."
+      ],
+      "duration": "2 a 3 días",
+      "price": {
+        "min": 800,
+        "max": 1200,
+        "currency": "MXN"
+      },
+      "images": [
+        {
+          "thumbnail": "https://media.bujiops.app/api/media/prueba-4/download?variant=thumbnail",
+          "web": "https://media.bujiops.app/api/media/prueba-4/download?variant=small"
+        },
+        {
+          "thumbnail": "https://media.bujiops.app/api/media/prueba-5/download?variant=thumbnail",
+          "web": "https://media.bujiops.app/api/media/prueba-5/download?variant=small"
+        },
+        {
+          "thumbnail": "https://media.bujiops.app/api/media/prueba-6/download?variant=thumbnail",
+          "web": "https://media.bujiops.app/api/media/prueba-6/download?variant=small"
+        },
+        {
+          "thumbnail": "https://otro-servidor.example/a.jpg",
+          "web": "https://otro-servidor.example/a.jpg"
+        }
+      ]
+    },
+    {
+      "slug": "../escapa",
+      "name": "Slug inválido",
+      "description": null,
+      "includes": [],
+      "duration": null,
+      "price": null,
+      "images": []
+    },
+    {
+      "slug": "sin-nombre",
+      "name": "  ",
+      "description": null,
+      "includes": [],
+      "duration": null,
+      "price": null,
+      "images": []
+    }
+  ]
+}

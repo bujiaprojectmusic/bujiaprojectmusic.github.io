@@ -6,11 +6,14 @@
 //     al scrollear hacia abajo reemplazando al header completo, y se oculta
 //     al volver a subir o al llegar arriba del todo.
 // Todo el contenido (logo, redes, menú, cuenta, íconos del header fijo)
-// sale de src/config/site.ts — este componente sólo arma el markup.
+// sale de src/config/site.ts (el WhatsApp, de BujíaOps) — este componente
+// sólo arma el markup.
 import { taller } from '../../config/site';
+import { redesDelTaller } from '../../lib/taller';
 import Icon from './Icon.astro';
 import OptimizedImage from '../OptimizedImage.astro';
 
+const redes = await redesDelTaller();
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const withBase = (href: string) => `${base}${href}`;
 ---
@@ -38,9 +41,9 @@ const withBase = (href: string) => `${base}${href}`;
       </button>
 
       {
-        taller.social.length > 0 && (
+        redes.length > 0 && (
           <ul class="taller-header__social">
-            {taller.social.map((s) => (
+            {redes.map((s) => (
               <li>
                 <a href={s.href} aria-label={s.label} target="_blank" rel="noreferrer noopener">
                   <Icon name={s.name} class="taller-icon" />
