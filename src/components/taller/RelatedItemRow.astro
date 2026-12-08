@@ -4,19 +4,28 @@
 // punteada, como "POSTS DESTACADOS" del fanzine.
 import type { ImageMetadata } from 'astro';
 import OptimizedImage from '../OptimizedImage.astro';
+import VentaFoto from './VentaFoto.astro';
 
 interface Props {
   href: string;
   // Imagen ya resuelta por el schema (cover/image de la colección).
-  image: ImageMetadata;
+  image?: ImageMetadata;
+  // O una foto de BujíaOps (servicios): URL que se baja y optimiza al compilar.
+  foto?: string;
   title: string;
 }
-const { href, image, title } = Astro.props;
+const { href, image, foto, title } = Astro.props;
 ---
 
 <a href={href} class="related-row">
   <span class="related-row__thumb">
-    <OptimizedImage src={image} alt="" class="related-row__pic" widths={[96, 144, 192]} sizes="48px" print={false} />
+    {
+      foto ? (
+        <VentaFoto src={foto} alt="" class="related-row__pic" widths={[96, 144, 192]} sizes="48px" />
+      ) : image ? (
+        <OptimizedImage src={image} alt="" class="related-row__pic" widths={[96, 144, 192]} sizes="48px" print={false} />
+      ) : null
+    }
   </span>
   <span class="related-row__title">{title}</span>
 </a>

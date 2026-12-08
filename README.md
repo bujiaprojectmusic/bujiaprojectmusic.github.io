@@ -314,7 +314,7 @@ pinta con su propio estilo en `/venta` y `/venta/<artículo>`.
   2. [`.github/workflows/venta.yml`](.github/workflows/venta.yml) revisa cada
      media hora si la venta cambió (compara su huella con
      `/venta/huella.txt`) y, sólo si cambió, dispara el deploy. Para no
-     esperar: *Actions → Venta al día → Run workflow*.
+     esperar: *Actions → Venta y servicios al día → Run workflow*.
 - **El botón «Me interesa por WhatsApp»** le escribe al taller, o al dueño si
   el artículo es de un tercero (misma regla que la página del taller en
   BujíaOps), con el nombre del artículo y su liga ya escritos.
@@ -331,6 +331,48 @@ pinta con su propio estilo en `/venta` y `/venta/<artículo>`.
 - **Sin red o para pruebas:** `VENTA_JSON=tests/fixtures/venta.json npm run dev`.
 - **Pruebas:** `npm run test:content` (contrato, precios, WhatsApp, huella) y
   `npm run test:web` (vista previa para compartir y puesta al día, sobre `dist/`).
+
+## Servicios (desde BujíaOps)
+
+Los servicios del taller **tampoco se escriben en este repo**: ya no hay
+`.mdx` de `category: 'servicio'` en `src/content/catalog/` (su texto anterior
+quedó en [`docs/servicios-contenido-anterior.md`](docs/servicios-contenido-anterior.md)
+para pasarlo a BujíaOps). Se capturan en BujíaOps (*Ajustes → Página del
+taller → Servicios*) y el sitio los pinta con su propio estilo.
+
+- **De dónde sale:** `GET /servicios.json` del mismo servidor que `venta.json`
+  (contrato `servicios.json` v1: público, sólo lectura, sin llave; `404` =
+  página del taller sin publicar). La dirección se deriva de `VENTA_URL` en
+  [`scripts/servicios/servicios.mjs`](scripts/servicios/servicios.mjs), que
+  también calcula la huella.
+- **Se lee al compilar** ([`src/lib/servicios.ts`](src/lib/servicios.ts)): las
+  páginas salen estáticas, con las fotos bajadas y optimizadas (AVIF/WebP,
+  servidas desde este dominio; el sitio no depende de BujíaOps para
+  enseñarlas). Dónde se ven: `/servicios` (todos), `/catalogo` (servicios y,
+  si algún día hay, productos), la sección «Nuestros servicios» de la home y
+  `/catalogo/<slug>` (descripción, «Incluye», «Cuánto tarda» y todas las fotos).
+- **Precio:** «Desde $500» (el `min`); si `min` = `max`, «$500 MXN»; sin
+  precio en BujíaOps, no se enseña ninguno. **Orden:** el del JSON.
+- **Las cuatro direcciones de siempre** (`/catalogo/servicio-express`,
+  `ajuste-basico`, `ajuste-completo`, `ajuste-premium`) siguen existiendo
+  mientras BujíaOps publique los servicios con esos mismos slugs. Si falta
+  alguno, el build imprime un `AVISO` (no falla) y esa dirección queda en 404.
+- **Se mantiene al día** con el mismo workflow de la venta
+  ([`venta.yml`](.github/workflows/venta.yml), «Venta y servicios al día»):
+  cada media hora compara la huella viva con `/servicios/huella.txt` y, si
+  cualquiera de las dos (venta o servicios) cambió, dispara **un** deploy. No
+  hay JavaScript en el navegador que vuelva a leer los servicios: un cambio
+  se ve cuando termina el deploy.
+- **Si BujíaOps no contesta al compilar** (o no trae ningún servicio), el
+  build de CI falla en vez de publicar el sitio sin servicios; se vuelve a
+  correr. En local sólo avisa y sigue con la lista vacía. Para vaciarlos a
+  propósito en CI: `SERVICIOS_PERMITIR_VACIO=1`.
+- **Sin red o para pruebas:**
+  `SERVICIOS_JSON=tests/fixtures/servicios.json npm run dev` (las fotos del
+  fixture apuntan a `media.bujiops.app`: sin acceso a ese servidor el build
+  no puede bajarlas; usa un JSON con `images: []`).
+- **Pruebas:** `npm run test:content` (contrato, precios, huella, falla en CI)
+  y `npm run test:web` (páginas y fotos sobre `dist/`).
 
 ## Presupuesto de datos (issue #8)
 

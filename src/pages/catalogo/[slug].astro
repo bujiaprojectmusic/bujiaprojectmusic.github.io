@@ -1,16 +1,21 @@
 ---
-import { getCollection } from 'astro:content';
+// /catalogo/<slug>: detalle de un servicio (viene de BujíaOps, src/lib/servicios.ts)
+// o de un producto (src/content/catalog/*.md con category: 'producto').
+// Las direcciones de los cuatro servicios históricos se conservan mientras
+// BujíaOps los publique con el mismo slug (aviso en el build si falta alguno).
 import TallerLayout from '../../layouts/TallerLayout.astro';
 import TallerCover from '../../components/taller/TallerCover.astro';
 import SidebarBox from '../../components/taller/SidebarBox.astro';
 import RelatedItemRow from '../../components/taller/RelatedItemRow.astro';
 import FollowUsCard from '../../components/taller/FollowUsCard.astro';
 import PrevNextNav from '../../components/taller/PrevNextNav.astro';
+import ServicioDetalle from '../../components/taller/ServicioDetalle.astro';
+import VentaFoto from '../../components/taller/VentaFoto.astro';
 import OptimizedImage from '../../components/OptimizedImage.astro';
+import { cargarCatalogo, type CatalogoItem } from '../../lib/catalog';
 
 export async function getStaticPaths() {
-  const rawItems = await getCollection('catalog', ({ data }) => data.enabled);
-  const items = rawItems.sort((a, b) => a.data.order - b.data.order);
+  const items = await cargarCatalogo();
   return items.map((item, index) => ({
     params: { slug: item.slug },
     props: {
@@ -22,18 +27,25 @@ export async function getStaticPaths() {
   }));
 }
 
-const { item, prevItem, nextItem, otherItems } = Astro.props;
-const { Content } = await item.render();
-const { name, price, currency, image, category, soldOut, excerpt } = item.data;
+const { item, prevItem, nextItem, otherItems } = Astro.props as {
+  item: CatalogoItem;
+  prevItem: CatalogoItem | null;
+  nextItem: CatalogoItem | null;
+  otherItems: CatalogoItem[];
+};
+const { name, priceLabel, image, foto, category, soldOut, servicio, producto } = item;
+const Content = producto ? (await producto.render()).Content : null;
 
 const categoryLabel = category === 'servicio' ? 'Servicio' : 'Producto';
-const priceLabel = price != null ? `$${price.toLocaleString('es-MX')} ${currency}` : undefined;
+const descripcion = servicio?.description?.replace(/\s+/g, ' ');
+const meta = producto?.data.excerpt ?? (descripcion && descripcion.length > 160 ? `${descripcion.slice(0, 157).trimEnd()}…` : descripcion);
+const tamanos = '(max-width: 720px) calc(100vw - 48px), (max-width: 1440px) 32vw, 480px';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const withBase = (href: string) => (/^https?:\/\//.test(href) ? href : `${base}${href}`);
 ---
 
-<TallerLayout title={name} description={excerpt}>
+<TallerLayout title={name} description={meta}>
   <div class="container-wide catalog-detail-grid">
     <TallerCover tag={categoryLabel} title={name} colorScheme="rosa">
       <article class="catalog-detail">
@@ -46,31 +58,37 @@ const withBase = (href: string) => (/^https?:\/\//.test(href) ? href : `${base}$
         )}
 
         <div class="catalog-detail__layout">
-          <div class="catalog-detail__img">
-            {/* Foto del producto/servicio: imagen LCP de la página → eager + high. */}
-            <OptimizedImage
-              src={image}
-              alt={name}
-              class="catalog-detail__pic"
-              widths={[480, 768, 1024, 1440]}
-              sizes="(max-width: 720px) calc(100vw - 48px), (max-width: 1440px) 32vw, 480px"
-              loading="eager"
-              fetchpriority="high"
-              decoding="sync"
-            />
-            {soldOut && <span class="catalog-detail__badge">Agotado</span>}
-          </div>
+          {(foto || image) && (
+            <div class="catalog-detail__img">
+              {/* Foto del producto/servicio: imagen LCP de la página → eager + high. */}
+              {foto ? (
+                <VentaFoto src={foto} alt={name} class="catalog-detail__pic" widths={[480, 720]} sizes={tamanos} priority />
+              ) : (
+                <OptimizedImage
+                  src={image}
+                  alt={name}
+                  class="catalog-detail__pic"
+                  widths={[480, 768, 1024, 1440]}
+                  sizes={tamanos}
+                  loading="eager"
+                  fetchpriority="high"
+                  decoding="sync"
+                />
+              )}
+              {soldOut && <span class="catalog-detail__badge">Agotado</span>}
+            </div>
+          )}
 
           <div class="post-body catalog-detail__body">
-            <Content />
+            {servicio ? <ServicioDetalle servicio={servicio} /> : Content && <Content />}
           </div>
         </div>
 
         <PrevNextNav
           prevHref={prevItem ? withBase(`/catalogo/${prevItem.slug}`) : undefined}
-          prevLabel={prevItem?.data.name}
+          prevLabel={prevItem?.name}
           nextHref={nextItem ? withBase(`/catalogo/${nextItem.slug}`) : undefined}
-          nextLabel={nextItem?.data.name}
+          nextLabel={nextItem?.name}
         />
       </article>
     </TallerCover>
@@ -79,11 +97,7 @@ const withBase = (href: string) => (/^https?:\/\//.test(href) ? href : `${base}$
       {otherItems.length > 0 && (
         <SidebarBox title="Más del catálogo">
           {otherItems.map((other) => (
-            <RelatedItemRow
-              href={withBase(`/catalogo/${other.slug}`)}
-              image={other.data.image}
-              title={other.data.name}
-            />
+            <RelatedItemRow href={withBase(`/catalogo/${other.slug}`)} image={other.image as any} foto={other.foto} title={other.name} />
           ))}
         </SidebarBox>
       )}
@@ -137,6 +151,9 @@ const withBase = (href: string) => (/^https?:\/\//.test(href) ? href : `${base}$
       border: var(--border-w) solid var(--ink);
       border-radius: var(--radius);
       overflow: hidden;
+    }
+    .catalog-detail__img :global(picture) {
+      display: contents;
     }
     .catalog-detail__pic {
       position: absolute;

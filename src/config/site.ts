@@ -144,7 +144,8 @@ export const taller = {
   },
 
   // Sección de catálogo (productos + servicios) debajo del hero. Los
-  // ítems salen de src/content/catalog/*.md. `limit` es cuántos se
+  // servicios salen de BujíaOps (src/lib/servicios.ts) y los productos, si hay, de
+  // src/content/catalog/*.md. `limit` es cuántos se
   // muestran en la home antes del botón "Ver todo" (que linkea a
   // /catalogo, con el listado completo).
   catalog: {
@@ -157,6 +158,18 @@ export const taller = {
     // Esquema de color de la sección (rosa | acido | azul | negro, ver
     // colorSchemes acá abajo).
     colorScheme: 'taller' as const,
+  },
+
+  // Página /servicios: los servicios NO se escriben en este repo, se capturan
+  // en BujíaOps (Ajustes → Página del taller → Servicios) y el sitio los lee
+  // al compilar (src/lib/servicios.ts; la dirección está en
+  // scripts/servicios/servicios.mjs). Acá sólo van los textos y el color.
+  servicios: {
+    tag: 'Servicios',
+    title: 'Servicios',
+    subtitle: 'Lo que hacemos en el taller',
+    description: 'Ajustes, reparaciones, modificaciones y construcción de instrumentos.',
+    colorScheme: 'azul' as const,
   },
 
   // Páginas /venta y /venta/<artículo>: lo que el taller tiene en venta.
