@@ -1,4 +1,4 @@
-import { direccionTexto, horario, whatsapp as whatsappTaller, contacto as contactoTaller } from '../data/taller';
+import { whatsapp as whatsappTaller } from '../data/taller';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Configuración central del sitio y del tema.
@@ -231,17 +231,12 @@ export const taller = {
       action: '',
     },
 
-    // Datos de contacto del taller físico. La dirección, el horario y el
-    // WhatsApp NO se escriben acá: salen de src/data/taller.ts (único
-    // lugar donde se cambian). Cualquier campo vacío no se muestra.
+    // Contacto del taller físico (dirección, WhatsApp, correo y horario).
+    // Aquí sólo se prende o apaga el bloque: los DATOS salen de BujíaOps
+    // (taller.json, src/lib/taller.ts) y, donde BujíaOps no trae dato, de lo
+    // escrito a mano en src/data/taller.ts (respaldo).
     contact: {
       enabled: true,
-      address: direccionTexto,
-      phone: whatsappTaller.numero,
-      email: contactoTaller.email,
-      // Horario estructurado (ver src/data/taller.ts); el footer lo pinta
-      // como lista, un renglón por bloque, con el domingo como "Cerrado".
-      hours: horario,
     },
 
     // Links legales/institucionales (política de privacidad, cambios y

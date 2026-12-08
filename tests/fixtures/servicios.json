@@ -7,7 +7,7 @@
   "servicesUrl": "https://prueba.bujiops.app/#servicios",
   "services": [
     {
-      "slug": "servicio-express",
+      "slug": "ajuste-express",
       "name": "Servicio Express",
       "description": "Cambio de cuerdas, limpieza básica y revisión rápida para dejar tu instrumento listo para tocar.\n\nEs para instrumentos que no necesitan un ajuste completo. Las cuerdas van por separado: puedes traer las tuyas o preguntarnos por las que tenemos en el taller.",
       "includes": [

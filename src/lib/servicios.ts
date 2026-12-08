@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import { leerServicios, huellaDeServicios, SERVICIOS_URL, SERVICIOS_VERSION } from '../../scripts/servicios/servicios.mjs';
 import { HOSTS_DE_FOTOS } from './venta';
+import { redireccionesActivas } from './redirecciones';
 
 export interface ServicioFoto {
   thumbnail: string;
@@ -78,10 +79,15 @@ export function normalizar(crudo: any): Servicio | null {
   };
 }
 
-/** Avisa (sin fallar) de las URLs históricas que BujíaOps ya no trae: quedarían en 404. */
+/**
+ * Avisa (sin fallar) de las URLs históricas que quedarían en 404: BujíaOps ya
+ * no trae su slug y tampoco hay una redirección activa (src/lib/redirecciones.ts).
+ */
 export function slugsHistoricosFaltantes(servicios: Pick<Servicio, 'slug'>[]): string[] {
-  const hay = new Set(servicios.map((s) => s.slug));
-  return SLUGS_HISTORICOS.filter((s) => !hay.has(s));
+  const slugs = servicios.map((s) => s.slug);
+  const hay = new Set(slugs);
+  const redirigidas = new Set(redireccionesActivas(slugs).map((r) => r.desde));
+  return SLUGS_HISTORICOS.filter((s) => !hay.has(s) && !redirigidas.has(s));
 }
 
 let cache: Promise<Servicios> | undefined;

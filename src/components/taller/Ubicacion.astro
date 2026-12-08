@@ -1,10 +1,10 @@
 ---
 // Bloque "Dónde estamos": dirección (liga a Google Maps por búsqueda de
-// dirección), horario, WhatsApp y mapa incrustado. Todo sale de
-// src/data/taller.ts. Se usa en /nosotros (y sirve para cualquier otra
+// dirección), horario, WhatsApp y mapa incrustado. Todo sale de BujíaOps
+// (taller.json; src/lib/taller.ts), con src/data/taller.ts de respaldo. Se usa en /nosotros (y sirve para cualquier otra
 // página de contacto/ubicación).
 // Uso en MDX: <Ubicacion />   (o <Ubicacion mapa={false} /> sin el iframe)
-import { direccionTexto, direccion, mapa, whatsapp, contacto } from '../../data/taller';
+import { datosDelTaller } from '../../lib/taller';
 import Horario from './Horario.astro';
 
 interface Props {
@@ -12,6 +12,7 @@ interface Props {
   title?: string;
 }
 const { mapa: showMap = true, title = 'Dónde estamos' } = Astro.props;
+const { direccion, mapa, whatsapp, email } = await datosDelTaller();
 ---
 
 <section class="ubicacion" aria-labelledby="ubicacion-title">
@@ -21,9 +22,12 @@ const { mapa: showMap = true, title = 'Dónde estamos' } = Astro.props;
       <p class="ubicacion__label">Dirección</p>
       <p class="ubicacion__dir">
         <a href={mapa.url} target="_blank" rel="noreferrer noopener">
-          {direccion.calle}, {direccion.colonia}
-          <br />
-          {direccion.ciudad}, {direccion.estado}
+          {direccion.lineas.map((linea, i) => (
+            <>
+              {i > 0 && <br />}
+              {linea}
+            </>
+          ))}
         </a>
       </p>
       <p class="ubicacion__maplink">
@@ -37,7 +41,7 @@ const { mapa: showMap = true, title = 'Dónde estamos' } = Astro.props;
       <p class="ubicacion__wa">
         <a href={whatsapp.url} target="_blank" rel="noreferrer noopener">{whatsapp.numeroTexto}</a>
         {' · '}
-        <a href={`mailto:${contacto.email}`}>{contacto.email}</a>
+        <a href={`mailto:${email}`}>{email}</a>
       </p>
     </div>
 
@@ -45,7 +49,7 @@ const { mapa: showMap = true, title = 'Dónde estamos' } = Astro.props;
       <div class="ubicacion__mapa">
         <iframe
           src={mapa.embedUrl}
-          title={`Mapa: ${direccionTexto}`}
+          title={`Mapa: ${direccion.texto}`}
           loading="lazy"
           referrerpolicy="no-referrer-when-downgrade"
           allowfullscreen

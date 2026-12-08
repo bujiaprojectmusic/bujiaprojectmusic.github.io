@@ -4,14 +4,16 @@ import sitemap from '@astrojs/sitemap';
 import { listFanzineRedirects, listFanzinePrueba, listVolumenesOcultos } from './scripts/fanzine-redirects.mjs';
 import { fanzine } from './src/config/site.ts';
 import { remarkPoema } from './src/utils/poema.ts';
+import { REDIRECCIONES_DE_SLUG } from './src/lib/redirecciones.ts';
 
 // Fuera del sitemap: las URLs viejas del fanzine que sólo existen para
 // redirigir a /fanzine/vol-NN (meta refresh + canonical) y los volúmenes de
 // prueba (`prueba: true`, noindex) y los volúmenes yml con sin_listar o prueba.
 // También /fanzine/muestra (página de muestra de componentes, noindex; issue #7),
 // /fanzine/kit y /fanzine/kit/fachadas (catálogo de componentes y fixture de fachadas, noindex; issue #17).
+// También las direcciones anteriores de /catalogo/<slug> que sólo redirigen (src/lib/redirecciones.ts).
 // Y /fanzine/colabora/enviar mientras fanzine.colabora.publicada sea false (issue #12).
-const fanzineRedirects = new Set([...listFanzineRedirects(), ...listFanzinePrueba(), ...listVolumenesOcultos(), '/fanzine/muestra', '/fanzine/kit', '/fanzine/kit/fachadas', '/fanzine/kit/poema', ...(fanzine.colabora.publicada ? [] : [fanzine.colabora.ruta])]);
+const fanzineRedirects = new Set([...listFanzineRedirects(), ...listFanzinePrueba(), ...listVolumenesOcultos(), '/fanzine/muestra', '/fanzine/kit', '/fanzine/kit/fachadas', '/fanzine/kit/poema', ...(fanzine.colabora.publicada ? [] : [fanzine.colabora.ruta]), ...Object.keys(REDIRECCIONES_DE_SLUG).map((s) => `/catalogo/${s}`)]);
 
 export default defineConfig({
   // Dominio real del sitio (GitHub Pages con dominio propio). De acá salen

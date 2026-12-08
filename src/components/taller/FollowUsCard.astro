@@ -1,16 +1,17 @@
 ---
 // Caja "Síguenos" con las redes sociales del header (taller.social en
 // site.ts), como íconos circulares con etiqueta tipo cinta debajo.
-import { taller } from '../../config/site';
+import { redesDelTaller } from '../../lib/taller';
 import Icon from './Icon.astro';
 import SidebarBox from './SidebarBox.astro';
+const redes = await redesDelTaller();
 ---
 
 {
-  taller.social.length > 0 && (
+  redes.length > 0 && (
     <SidebarBox title="Síguenos">
       <div class="follow-grid">
-        {taller.social.map((s) => (
+        {redes.map((s) => (
           <a href={s.href} target="_blank" rel="noreferrer noopener" class="follow-item">
             <span class="follow-item__circle">
               <Icon name={s.name} class="taller-icon" />

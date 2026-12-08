@@ -13,6 +13,7 @@ import { spawnSync } from 'node:child_process';
 const FIXTURE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'servicios.json');
 process.env.SERVICIOS_JSON = FIXTURE;
 const { cargarServicios, precioDe, parrafosDe, normalizar, slugsHistoricosFaltantes, SLUGS_HISTORICOS } = await import('../../src/lib/servicios.ts');
+const { redireccionesActivas, REDIRECCIONES_DE_SLUG } = await import('../../src/lib/redirecciones.ts');
 const { huellaDeServicios, SERVICIOS_URL, leerServicios } = await import('../../scripts/servicios/servicios.mjs');
 const { VENTA_URL } = await import('../../scripts/venta/venta.mjs');
 
@@ -25,7 +26,7 @@ test('la dirección es /servicios.json en el mismo origen que venta.json', () =>
 });
 
 test('normaliza: descarta slugs que no son de BujíaOps y servicios sin nombre; conserva el orden del JSON', () => {
-  assert.deepEqual(servicios.map((s) => s.slug), ['servicio-express', 'ajuste-basico', 'ajuste-completo', 'ajuste-premium']);
+  assert.deepEqual(servicios.map((s) => s.slug), ['ajuste-express', 'ajuste-basico', 'ajuste-completo', 'ajuste-premium']);
 });
 
 test('fotos: sólo las del servicio de medios de BujíaOps, https', () => {
@@ -58,10 +59,20 @@ test('descripción: párrafos sin líneas vacías', () => {
   assert.deepEqual(parrafosDe(null), []);
 });
 
-test('slugs históricos: avisa de los que falten (no falla)', () => {
-  assert.deepEqual(slugsHistoricosFaltantes(servicios), []);
+test('slugs históricos: avisa de los que falten (no falla); uno redirigido no cuenta como faltante', () => {
+  assert.deepEqual(slugsHistoricosFaltantes(servicios), [], '/catalogo/servicio-express redirige a ajuste-express');
   assert.deepEqual(slugsHistoricosFaltantes(servicios.filter((s) => s.slug !== 'ajuste-premium')), ['ajuste-premium']);
+  assert.deepEqual(slugsHistoricosFaltantes(servicios.filter((s) => s.slug !== 'ajuste-express')), ['servicio-express'], 'sin destino no hay redirección');
   assert.equal(SLUGS_HISTORICOS.length, 4);
+});
+
+test('redirecciones de slug: servicio-express → ajuste-express, sólo si el destino existe y la anterior no', () => {
+  assert.deepEqual(REDIRECCIONES_DE_SLUG, { 'servicio-express': 'ajuste-express' });
+  const slugs = servicios.map((s) => s.slug);
+  assert.deepEqual(redireccionesActivas(slugs), [{ desde: 'servicio-express', hacia: 'ajuste-express' }]);
+  assert.deepEqual(redireccionesActivas(slugs.filter((s) => s !== 'ajuste-express')), [], 'el destino no existe: sin redirección (sería a un 404)');
+  assert.deepEqual(redireccionesActivas([...slugs, 'servicio-express']), [], 'si BujíaOps vuelve a publicar el slug anterior, manda el servicio');
+  assert.deepEqual(redireccionesActivas(['a', 'b'], { x: 'a', y: 'b', z: 'c' }), [{ desde: 'x', hacia: 'a' }, { desde: 'y', hacia: 'b' }], 'el mapa es genérico');
 });
 
 test('huella: estable para lo mismo, distinta si cambia cualquier dato o el orden', () => {

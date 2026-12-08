@@ -1,0 +1,76 @@
+---
+// El equipo del taller: nombre, rol y foto, tal como los capturó el taller en
+// BujíaOps (taller.json; src/lib/taller.ts). A diferencia de horario,
+// ubicación y contacto NO hay respaldo escrito a mano: sin equipo en BujíaOps
+// (sección oculta o vacía) no se pinta nada.
+// Las fotos se bajan al compilar y se sirven desde este dominio (astro:assets).
+// Uso en MDX: <Equipo />   (o <Equipo title="Quiénes lo hacemos" />)
+import { datosDelTaller } from '../../lib/taller';
+import VentaFoto from './VentaFoto.astro';
+
+interface Props {
+  title?: string;
+}
+const { title = 'El equipo' } = Astro.props;
+const { equipo } = await datosDelTaller();
+---
+
+{equipo.length > 0 && (
+  <section class="equipo" aria-labelledby="equipo-title">
+    <h2 id="equipo-title" class="equipo__title">{title}</h2>
+    <ul class="equipo__lista">
+      {equipo.map((m) => (
+        <li class="equipo__persona">
+          {m.photo && <VentaFoto src={m.photo.web} alt={m.name} class="equipo__foto" widths={[240, 480]} sizes="(max-width: 720px) 40vw, 240px" />}
+          <p class="equipo__nombre">{m.name}</p>
+          {m.role && <p class="equipo__rol">{m.role}</p>}
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  .equipo {
+    margin: 2.5rem 0;
+    border: var(--border-w) solid var(--ink);
+    border-radius: var(--radius);
+    background: #fff;
+    padding: 1.5rem;
+  }
+  .equipo__title {
+    margin: 0 0 1rem;
+  }
+  .equipo__lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1.5rem;
+  }
+  .equipo__persona :global(.equipo__foto) {
+    display: block;
+    width: 100%;
+    max-width: 15rem;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 3px solid var(--ink);
+    margin-bottom: 0.6rem;
+  }
+  .equipo__nombre {
+    margin: 0;
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .equipo__rol {
+    margin: 0.2rem 0 0;
+    font-size: 0.95rem;
+  }
+  @media (max-width: 720px) {
+    .equipo {
+      padding: 1.1rem;
+    }
+  }
+</style>

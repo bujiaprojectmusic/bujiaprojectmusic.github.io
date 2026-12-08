@@ -12,7 +12,7 @@
     "qa:fanzine": "node scripts/qa/fanzine.mjs",
     "qa:test": "node --test tests/qa/enlaces.test.mjs tests/qa/indice.test.mjs tests/qa/creditos.test.mjs tests/qa/privacidad.test.mjs tests/qa/axe.test.mjs tests/qa/impreso.test.mjs",
     "check:componentes": "node scripts/check-componentes.mjs",
-    "test:web": "node --test tests/web/fachadas.test.mjs tests/web/venta.test.mjs tests/web/servicios.test.mjs",
+    "test:web": "node --test tests/web/fachadas.test.mjs tests/web/venta.test.mjs tests/web/servicios.test.mjs tests/web/taller.test.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "print:install": "bash scripts/print/install-typst.sh",
@@ -23,7 +23,7 @@
     "print": "node scripts/print/build.mjs",
     "print:export": "tsx scripts/print/export.ts",
     "print:test": "node --test tests/print/registro.test.mjs tests/print/fixtures.test.mjs tests/print/impose.test.mjs",
-    "test:content": "node --import tsx --test tests/content/schemas.test.mjs tests/content/colabora.test.mjs tests/content/sin-listar.test.mjs tests/content/poema.test.mjs tests/content/venta.test.mjs tests/content/servicios.test.mjs"
+    "test:content": "node --import tsx --test tests/content/schemas.test.mjs tests/content/colabora.test.mjs tests/content/sin-listar.test.mjs tests/content/poema.test.mjs tests/content/venta.test.mjs tests/content/servicios.test.mjs tests/content/taller.test.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^3.1.0",

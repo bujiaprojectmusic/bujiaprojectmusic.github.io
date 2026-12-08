@@ -110,8 +110,9 @@ function numeroWhatsapp(telefono: string): string | null {
  * artículo es de un tercero, el mensaje le llega al dueño y no al taller
  * (misma regla que la página del taller en BujíaOps).
  */
-export function ligaMeInteresa(item: VentaItem, urlDelArticulo: string): string | null {
-  const numero = numeroWhatsapp(item.owner ? item.owner.phone : whatsapp.e164);
+export function ligaMeInteresa(item: VentaItem, urlDelArticulo: string, telefonoDelTaller: string = whatsapp.e164): string | null {
+  // `telefonoDelTaller`: el WhatsApp que BujíaOps publica (src/lib/taller.ts); sin él, el escrito a mano.
+  const numero = numeroWhatsapp(item.owner ? item.owner.phone : telefonoDelTaller);
   if (!numero) return null;
   return `https://wa.me/${numero}?text=${encodeURIComponent(`Hola, me interesa "${item.name}" que vi en ${urlDelArticulo}`)}`;
 }

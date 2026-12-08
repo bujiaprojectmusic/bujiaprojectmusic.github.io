@@ -2,7 +2,9 @@
 // /catalogo/<slug>: detalle de un servicio (viene de BujíaOps, src/lib/servicios.ts)
 // o de un producto (src/content/catalog/*.md con category: 'producto').
 // Las direcciones de los cuatro servicios históricos se conservan mientras
-// BujíaOps los publique con el mismo slug (aviso en el build si falta alguno).
+// BujíaOps los publique con el mismo slug (aviso en el build si falta alguno)
+// o, si cambiaron de slug, con una redirección (src/lib/redirecciones.ts:
+// /catalogo/servicio-express → /catalogo/ajuste-express).
 import TallerLayout from '../../layouts/TallerLayout.astro';
 import TallerCover from '../../components/taller/TallerCover.astro';
 import SidebarBox from '../../components/taller/SidebarBox.astro';
@@ -13,26 +15,37 @@ import ServicioDetalle from '../../components/taller/ServicioDetalle.astro';
 import VentaFoto from '../../components/taller/VentaFoto.astro';
 import OptimizedImage from '../../components/OptimizedImage.astro';
 import { cargarCatalogo, type CatalogoItem } from '../../lib/catalog';
+import { redireccionesActivas } from '../../lib/redirecciones';
 
 export async function getStaticPaths() {
   const items = await cargarCatalogo();
-  return items.map((item, index) => ({
+  const paginas = items.map((item, index) => ({
     params: { slug: item.slug },
     props: {
       item,
       prevItem: items[index - 1] ?? null,
       nextItem: items[index + 1] ?? null,
       otherItems: items.filter((i) => i.slug !== item.slug).slice(0, 4),
+      redirectTo: undefined as string | undefined,
     },
   }));
+  // Direcciones anteriores: una página estática que redirige (meta refresh + canonical).
+  const redirecciones = redireccionesActivas(items.map((i) => i.slug)).map(({ desde, hacia }) => ({
+    params: { slug: desde },
+    props: { item: undefined, prevItem: null, nextItem: null, otherItems: [], redirectTo: `/catalogo/${hacia}` },
+  }));
+  return [...paginas, ...redirecciones];
 }
 
-const { item, prevItem, nextItem, otherItems } = Astro.props as {
+const { redirectTo, ...datos } = Astro.props as {
   item: CatalogoItem;
   prevItem: CatalogoItem | null;
   nextItem: CatalogoItem | null;
   otherItems: CatalogoItem[];
+  redirectTo?: string;
 };
+if (redirectTo) return Astro.redirect(redirectTo, 301);
+const { item, prevItem, nextItem, otherItems } = datos;
 const { name, priceLabel, image, foto, category, soldOut, servicio, producto } = item;
 const Content = producto ? (await producto.render()).Content : null;
 
