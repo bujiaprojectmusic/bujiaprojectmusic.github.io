@@ -71,7 +71,7 @@ test('cada detalle: título, descripción y lo que haya de «Incluye» y «Cuán
     assert.match(html, /<h1[^>]*>[^<]+<\/h1>/, `${slug}: h1`);
     assert.match(html, /<meta name="description" content="[^"]+"/, `${slug}: meta description`);
     // Si trae lista de «Incluye», trae su encabezado; y al revés.
-    assert.equal(html.includes('servicio-incluye'), html.includes('>Incluye</h2>'), `${slug}: «Incluye» y su lista van juntos`);
+    assert.equal(html.includes('<ul class="servicio-incluye'), html.includes('>Incluye</h2>'), `${slug}: «Incluye» y su lista van juntos`);
   }
 });
 
