@@ -84,7 +84,7 @@ export const taller = {
   nav: [
     { label: 'Home', href: '/' },
     { label: 'Nosotros', href: '/nosotros' },
-    { label: 'Servicios', href: '/catalogo' },
+    { label: 'Servicios', href: '/servicios' },
     { label: 'En venta', href: '/venta' },
     { label: 'Blog', href: '/archive' },
     { label: 'Fanzine', href: '/fanzine' },
@@ -154,7 +154,7 @@ export const taller = {
     subtitle: 'Conoce los servicios que ofrecemos para tu instrumento',
     limit: 6,
     ctaLabel: 'Ver todo',
-    ctaHref: '/catalogo',
+    ctaHref: '/servicios',
     // Esquema de color de la sección (rosa | acido | azul | negro, ver
     // colorSchemes acá abajo).
     colorScheme: 'taller' as const,
