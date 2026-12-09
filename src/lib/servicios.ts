@@ -26,6 +26,8 @@ export interface ServicioPrecio {
   min: number;
   max: number;
   currency: string;
+  /** BujíaOps spec 098: `true` = «Desde $min» (precio variable). */
+  from: boolean;
 }
 export interface Servicio {
   slug: string;
@@ -36,6 +38,8 @@ export interface Servicio {
   duration: string | null;
   /** `null` = sin precio publicado: no se enseña ninguno. */
   price: ServicioPrecio | null;
+  /** BujíaOps spec 098: `true` = «Se cotiza al revisarlo» (y `price` es `null`). */
+  quoted: boolean;
   images: ServicioFoto[];
 }
 export interface Servicios {
@@ -62,7 +66,7 @@ function normalizarPrecio(crudo: any): ServicioPrecio | null {
   if (!numero(crudo?.min)) return null;
   // Un `max` ausente o menor que `min` no tiene sentido: el precio es `min`.
   const max = numero(crudo.max) && crudo.max >= crudo.min ? crudo.max : crudo.min;
-  return { min: crudo.min, max, currency: String(crudo.currency || 'MXN') };
+  return { min: crudo.min, max, currency: String(crudo.currency || 'MXN'), from: crudo.from === true };
 }
 
 export function normalizar(crudo: any): Servicio | null {
@@ -75,6 +79,7 @@ export function normalizar(crudo: any): Servicio | null {
     includes: (Array.isArray(crudo.includes) ? crudo.includes : []).map((t: unknown) => String(t ?? '').trim()).filter(Boolean),
     duration: crudo.duration ? String(crudo.duration).trim() || null : null,
     price: normalizarPrecio(crudo.price),
+    quoted: crudo.quoted === true && !numero(crudo.price?.min),
     images: (Array.isArray(crudo.images) ? crudo.images : []).filter((f: any) => fotoValida(f?.web) && fotoValida(f?.thumbnail)),
   };
 }
@@ -131,13 +136,16 @@ export function cargarServicios(): Promise<Servicios> {
 const peso = (n: number) => `$${n.toLocaleString('es-MX')}`;
 
 /**
- * Precio para mostrar: «Desde $500» (con `min`), «$500 MXN» si `min` y `max`
- * coinciden, y `null` (nada) si no hay precio. Regla del owner.
+ * Precio para mostrar (BujíaOps spec 098): «Desde $500» si el servicio es de
+ * precio variable (`from`) o trae un rango, «$500 MXN» si es fijo, «Se cotiza
+ * al revisarlo» si BujíaOps lo marca (`quoted`), y `null` (nada) si no enseña
+ * precio. Un JSON anterior al spec 098 (sin `from` ni `quoted`) se lee igual
+ * que antes.
  */
-export function precioDe(servicio: Pick<Servicio, 'price'>): string | null {
+export function precioDe(servicio: Pick<Servicio, 'price'> & { quoted?: boolean }): string | null {
   const p = servicio.price;
-  if (!p) return null;
-  return p.min === p.max ? `${peso(p.min)} ${p.currency}` : `Desde ${peso(p.min)}`;
+  if (!p) return servicio.quoted ? 'Se cotiza al revisarlo' : null;
+  return p.from || p.min !== p.max ? `Desde ${peso(p.min)}` : `${peso(p.min)} ${p.currency}`;
 }
 
 /** Párrafos de un texto libre (la descripción), sin líneas vacías. */
