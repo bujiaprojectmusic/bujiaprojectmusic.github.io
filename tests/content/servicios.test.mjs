@@ -52,6 +52,12 @@ test('precio: «Desde $min»; «$X MXN» si min = max; nada si no hay precio', (
   assert.equal(normalizar({ slug: 'a-1', name: 'A', price: { min: 500 } }).price.max, 500, 'sin max: es min');
   assert.equal(normalizar({ slug: 'a-1', name: 'A', price: { min: 500, max: 100 } }).price.max, 500, 'max menor que min: es min');
   assert.equal(normalizar({ slug: 'a-1', name: 'A', price: { min: 'x' } }).price, null, 'sin min válido: sin precio');
+  // BujíaOps spec 098: «Desde» con precio variable (`from`) y «Se cotiza» (`quoted`).
+  assert.equal(precioDe(normalizar({ slug: 'a-1', name: 'A', price: { min: 500, max: 500, currency: 'MXN', from: true } })), 'Desde $500');
+  assert.equal(precioDe(normalizar({ slug: 'a-1', name: 'A', price: { min: 500, max: 500, currency: 'MXN', from: false } })), '$500 MXN');
+  assert.equal(precioDe(normalizar({ slug: 'a-1', name: 'A', price: null, quoted: true })), 'Se cotiza al revisarlo');
+  assert.equal(precioDe(normalizar({ slug: 'a-1', name: 'A', price: null, quoted: false })), null);
+  assert.equal(normalizar({ slug: 'a-1', name: 'A', price: { min: 500, max: 500 }, quoted: true }).quoted, false, 'con precio no se cotiza');
 });
 
 test('descripción: párrafos sin líneas vacías', () => {
