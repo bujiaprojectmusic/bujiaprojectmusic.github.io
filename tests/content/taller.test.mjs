@@ -14,7 +14,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const FIXTURE = path.join(RAIZ, 'tests', 'fixtures', 'taller.json');
 process.env.TALLER_JSON = FIXTURE;
 const { cargarTaller, normalizar } = await import('../../src/lib/taller.ts');
-const { construirDatos, bloquesDeHorario, lineasDeDireccion, telefonoMx, reloj } = await import('../../src/lib/tallerDatos.ts');
+const { construirDatos, diasEspecialesVista, bloquesDeHorario, lineasDeDireccion, telefonoMx, reloj } = await import('../../src/lib/tallerDatos.ts');
 const { huellaDeTaller, TALLER_URL, leerTaller } = await import('../../scripts/taller/taller.mjs');
 const { VENTA_URL } = await import('../../scripts/venta/venta.mjs');
 const respaldo = await import('../../src/data/taller.ts');
@@ -123,6 +123,47 @@ test('horario ilegible (día abierto sin horas, día fuera de rango) → todo el
   assert.equal(construirDatos(normalizar({ branches: [{ name: 'X', hours: { week: [] } }] })).origen.horario, 'respaldo');
 });
 
+// ── Días especiales (spec 105) ───────────────────────────────────────────
+const especial = (o) => ({ date: '2026-12-25', label: 'Navidad', isClosed: true, opensAt: null, closesAt: null, ...o });
+const conDias = (upcoming) => normalizar({ branches: [{ ...crudo.branches[0], hours: { ...crudo.branches[0].hours, upcoming } }] });
+
+test('días especiales: uno cerrado y uno con otro horario se normalizan', () => {
+  const recortado = especial({ date: '2026-12-31', label: ' ', isClosed: false, opensAt: '10:00', closesAt: '14:00' });
+  assert.deepEqual(conDias([especial({ opensAt: '10:00', closesAt: '14:00' }), recortado]).sucursales[0].upcoming, [
+    especial({}),
+    { ...recortado, label: null },
+  ]);
+});
+
+test('días especiales: uno ilegible se descarta solo, sin tirar los demás ni la semana', () => {
+  const malos = [
+    especial({ date: '25/12/2026' }),
+    especial({ date: '2026-02-30' }),
+    especial({ date: '2026-13-01' }),
+    especial({ date: null }),
+    especial({ isClosed: false }),
+    especial({ isClosed: false, opensAt: '10:00', closesAt: '25:00' }),
+    null,
+  ];
+  const t = conDias([...malos, especial({})]);
+  assert.deepEqual(t.sucursales[0].upcoming, [especial({})]);
+  assert.equal(construirDatos(t).origen.horario, 'bujiaops');
+  assert.deepEqual(conDias('no es una lista').sucursales[0].upcoming, []);
+  assert.deepEqual(sinNada.diasEspeciales, [], 'sin dato no hay aviso: no hay respaldo a mano');
+});
+
+test('días especiales: ordenados por fecha, con fecha en palabras, estado y motivo', () => {
+  const vista = diasEspecialesVista([
+    especial({ date: '2026-12-31', label: null, isClosed: false, opensAt: '10:00', closesAt: '14:00' }),
+    especial({}),
+  ]);
+  assert.deepEqual(vista, [
+    { fecha: '2026-12-25', fechaTexto: 'viernes 25 de diciembre', fechaCorta: '25 dic', motivo: 'Navidad', cerrado: true, texto: 'Cerrado' },
+    { fecha: '2026-12-31', fechaTexto: 'jueves 31 de diciembre', fechaCorta: '31 dic', motivo: '', cerrado: false, texto: '10:00 a.m. – 2:00 p.m.' },
+  ]);
+  assert.deepEqual(datos.diasEspeciales.map((d) => d.fecha), ['2026-12-25', '2026-12-31', '2027-01-01', '2027-01-12']);
+});
+
 // ── Piezas ───────────────────────────────────────────────────────────────
 test('horario: sólo se juntan días CONSECUTIVOS iguales; domingo (0) va al final', () => {
   const d = (weekday, abre, cierra) => ({ weekday, isClosed: !abre, opensAt: abre ?? null, closesAt: cierra ?? null });
@@ -150,6 +191,9 @@ test('huella: estable, cambia con cualquier dato que el sitio usa, no con lo que
   const horario = structuredClone(crudo);
   horario.branches[0].hours.week[0].closesAt = '19:00';
   assert.notEqual(huellaDeTaller(horario), huella, 'horario');
+  const festivo = structuredClone(crudo);
+  festivo.branches[0].hours.upcoming[0].label = 'Otro motivo';
+  assert.notEqual(huellaDeTaller(festivo), huella, 'días especiales');
   assert.notEqual(huellaDeTaller({ ...crudo, contact: { ...crudo.contact, email: 'otro@example.com' } }), huella, 'contacto');
   assert.notEqual(huellaDeTaller({ ...crudo, team: crudo.team.slice(1) }), huella, 'equipo');
   assert.notEqual(huellaDeTaller({ ...crudo, team: [...crudo.team].reverse() }), huella, 'orden del equipo');

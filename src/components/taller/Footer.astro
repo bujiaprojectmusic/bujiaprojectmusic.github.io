@@ -94,6 +94,17 @@ const year = new Date().getFullYear();
             <div class="taller-footer__contact taller-footer__hours">
               <p class="taller-footer__label">Horario</p>
               <Horario class="taller-footer__horario" />
+              {/* Días especiales de las próximas dos semanas (spec 105): el
+                  navegador decide cuáles se ven (festivosScript.ts). */}
+              {datos.diasEspeciales.length > 0 && (
+                <p class="taller-footer__festivos" data-festivos hidden>
+                  {datos.diasEspeciales.map((d) => (
+                    <a href={withBase('/nosotros#dias-especiales')} data-festivo data-fecha={d.fecha} data-ventana="14" hidden>
+                      {d.cerrado ? 'Cerramos el' : 'Horario especial el'} {d.fechaCorta}{d.motivo ? ` · ${d.motivo}` : ''} →
+                    </a>
+                  ))}
+                </p>
+              )}
             </div>
           )}
 
@@ -253,6 +264,22 @@ const year = new Date().getFullYear();
     font-size: 0.85rem;
     line-height: 1.7;
   }
+  .taller-footer__festivos {
+    margin: 0.8rem 0 0;
+    display: grid;
+    gap: 0.5rem;
+    max-width: 20rem;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+  /* `display: grid` no debe revivir lo que el script escondió. */
+  .taller-footer__festivos[hidden] {
+    display: none;
+  }
+  .taller-footer__festivos a {
+    color: #d4ff2f;
+    font-weight: 700;
+  }
   .taller-footer__legal {
     list-style: none;
     display: flex;
@@ -298,3 +325,7 @@ const year = new Date().getFullYear();
     }
   }
 </style>
+
+<script>
+  import './festivosScript';
+</script>

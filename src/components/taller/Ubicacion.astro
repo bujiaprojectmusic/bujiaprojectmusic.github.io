@@ -1,11 +1,13 @@
 ---
 // Bloque "Dónde estamos": dirección (liga a Google Maps por búsqueda de
-// dirección), horario, WhatsApp y mapa incrustado. Todo sale de BujíaOps
-// (taller.json; src/lib/taller.ts), con src/data/taller.ts de respaldo. Se usa en /nosotros (y sirve para cualquier otra
+// dirección), horario, días especiales (spec 105), WhatsApp y mapa incrustado. Todo sale de BujíaOps
+// (taller.json; src/lib/taller.ts), con src/data/taller.ts de respaldo (los
+// días especiales no tienen respaldo: sin dato no salen). Se usa en /nosotros (y sirve para cualquier otra
 // página de contacto/ubicación).
 // Uso en MDX: <Ubicacion />   (o <Ubicacion mapa={false} /> sin el iframe)
 import { datosDelTaller } from '../../lib/taller';
 import Horario from './Horario.astro';
+import DiasEspeciales from './DiasEspeciales.astro';
 
 interface Props {
   mapa?: boolean;
@@ -36,6 +38,7 @@ const { direccion, mapa, whatsapp, email } = await datosDelTaller();
 
       <p class="ubicacion__label">Horario</p>
       <Horario class="ubicacion__horario" />
+      <DiasEspeciales />
 
       <p class="ubicacion__label">WhatsApp</p>
       <p class="ubicacion__wa">
@@ -107,9 +110,25 @@ const { direccion, mapa, whatsapp, email } = await datosDelTaller();
     font-size: 0.85rem;
     margin-top: 0.3rem;
   }
-  .ubicacion__horario {
+  /* La <dl> la pinta Horario.astro, así que lleva SU ámbito y no éste: se
+     alcanza por el contenedor + :global. El cuerpo de la página (.post-body)
+     justifica y guiona; aquí no: a 390 px la columna de días se quedaba sin
+     ancho y «Lunes a jueves» salía en sílabas. En pantalla angosta cada
+     renglón se apila (días arriba, horas abajo), como la lista de días
+     especiales que va debajo. */
+  .ubicacion__datos :global(.ubicacion__horario) {
     font-size: 0.95rem;
     max-width: 24rem;
+    hyphens: manual;
+    text-align: left;
+  }
+  @media (max-width: 480px) {
+    .ubicacion__datos :global(.ubicacion__horario .horario__row) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ubicacion__datos :global(.ubicacion__horario .horario__row dd) {
+      text-align: left;
+    }
   }
   .ubicacion__mapa {
     aspect-ratio: 4 / 3;

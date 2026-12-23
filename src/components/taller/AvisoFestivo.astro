@@ -1,0 +1,117 @@
+---
+// Banda de «no vamos a estar» (spec 105): bajo el header, con sello de goma,
+// avisa los días especiales (festivo cerrado u horario recortado) que caen en
+// los próximos 7 días, con su motivo, y lleva a la lista completa de
+// /nosotros. Los datos son `hours.upcoming` de BujíaOps (src/lib/taller.ts);
+// cuáles se ven lo decide el navegador (festivosScript.ts), por eso todo nace
+// con `hidden`: sin JavaScript no hay banda. Se puede cerrar con la X.
+// Sin días especiales no se pinta nada.
+import { datosDelTaller } from '../../lib/taller';
+import SelloGoma from '../fanzine/SelloGoma.astro';
+
+const { diasEspeciales } = await datosDelTaller();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+{
+  diasEspeciales.length > 0 && (
+    <aside class="aviso-festivo" data-festivos hidden aria-label="Aviso de días sin servicio">
+      <div class="container aviso-festivo__in">
+        <SelloGoma texto="Ojo" color="ink" angulo={-8} class="aviso-festivo__sello" />
+        <ul class="aviso-festivo__lista">
+          {diasEspeciales.map((d) => (
+            <li data-festivo data-fecha={d.fecha} data-ventana="7" hidden>
+              <span class="aviso-festivo__hoy">HOY</span>{' '}
+              <strong>{d.cerrado ? `No abrimos el ${d.fechaTexto}` : `El ${d.fechaTexto} abrimos ${d.texto}`}</strong>
+              {d.motivo && <span> · {d.motivo}</span>}
+            </li>
+          ))}
+        </ul>
+        <a class="aviso-festivo__liga" href={`${base}/nosotros#dias-especiales`}>Ver todos los días →</a>
+        <button type="button" class="aviso-festivo__cerrar" data-festivos-cerrar aria-label="Cerrar aviso">×</button>
+      </div>
+    </aside>
+  )
+}
+
+<style>
+  .aviso-festivo {
+    background: var(--accent);
+    color: var(--ink);
+    border-bottom: var(--border-w) solid var(--ink);
+  }
+  .aviso-festivo__in {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+  .aviso-festivo__sello {
+    font-size: 0.8rem;
+  }
+  .aviso-festivo__lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.25rem;
+    font-family: var(--font-head);
+    font-size: 0.95rem;
+    line-height: 1.35;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .aviso-festivo__lista li {
+    margin: 0;
+  }
+  /* `display: grid` de arriba no debe revivir lo que el script escondió. */
+  .aviso-festivo__lista li[hidden] {
+    display: none;
+  }
+  .aviso-festivo__hoy {
+    display: none;
+    background: var(--ink);
+    color: var(--accent);
+    padding: 0 0.35em;
+    font-weight: 700;
+  }
+  .aviso-festivo__lista li[data-hoy] .aviso-festivo__hoy {
+    display: inline-block;
+  }
+  .aviso-festivo__liga {
+    color: var(--ink);
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .aviso-festivo__cerrar {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 2px solid var(--ink);
+    background: #fff;
+    color: #000;
+    border-radius: 999px;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  @media (max-width: 720px) {
+    .aviso-festivo__in {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      column-gap: 0.6rem;
+    }
+    .aviso-festivo__liga {
+      grid-column: 2;
+      grid-row: 2;
+    }
+  }
+</style>
+
+<script>
+  import './festivosScript';
+</script>

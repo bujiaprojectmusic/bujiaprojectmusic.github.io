@@ -41,13 +41,24 @@ export interface DiaHorario {
   opensAt: string | null;
   closesAt: string | null;
 }
+/** Un día concreto que no sigue la semana: festivo cerrado u horario recortado. */
+export interface DiaEspecial {
+  /** «YYYY-MM-DD» en la zona de la sucursal. */
+  date: string;
+  label: string | null;
+  isClosed: boolean;
+  opensAt: string | null;
+  closesAt: string | null;
+}
 export interface Sucursal {
   name: string;
   address: string | null;
   phone: string | null;
   location: { latitude: number | null; longitude: number | null; placeId: string | null } | null;
-  /** `null` = sin horario publicado. (`upcoming` —excepciones— no se usa en el sitio.) */
+  /** `null` = sin horario publicado. */
   week: DiaHorario[] | null;
+  /** Días especiales próximos (los que BujíaOps anuncia: ~60 días). Vacío si no hay o no son legibles. */
+  upcoming: DiaEspecial[];
 }
 export interface ContactoTaller {
   whatsappPhone: string | null;
@@ -87,6 +98,21 @@ function normalizarDia(d: any): DiaHorario | null {
   return { weekday, isClosed, opensAt: isClosed ? null : opensAt, closesAt: isClosed ? null : closesAt };
 }
 
+/** Un día especial ilegible (fecha que no existe, abierto sin horas) se descarta solo: no tumba a los demás ni la semana. */
+function normalizarDiaEspecial(d: any): DiaEspecial | null {
+  const date = texto(d?.date);
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  // El 30 de febrero pasa el patrón pero no existe: al convertirlo se corre.
+  const real = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(real.getTime()) || real.toISOString().slice(0, 10) !== date) return null;
+  const hora = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const isClosed = d.isClosed === true;
+  const opensAt = texto(d.opensAt);
+  const closesAt = texto(d.closesAt);
+  if (!isClosed && !(opensAt && closesAt && hora.test(opensAt) && hora.test(closesAt))) return null;
+  return { date, label: texto(d.label), isClosed, opensAt: isClosed ? null : opensAt, closesAt: isClosed ? null : closesAt };
+}
+
 function normalizarSucursal(b: any): Sucursal | null {
   const name = texto(b?.name);
   if (!name) return null;
@@ -101,6 +127,7 @@ function normalizarSucursal(b: any): Sucursal | null {
     phone: texto(b.phone),
     location: loc && typeof loc === 'object' ? { latitude: numero(loc.latitude), longitude: numero(loc.longitude), placeId: texto(loc.placeId) } : null,
     week,
+    upcoming: (Array.isArray(b.hours?.upcoming) ? b.hours.upcoming : []).map(normalizarDiaEspecial).filter((d: DiaEspecial | null): d is DiaEspecial => d !== null),
   };
 }
 
