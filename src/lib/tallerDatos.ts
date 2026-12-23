@@ -10,7 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import * as respaldo from '../data/taller';
 import type { BloqueHorario } from '../data/taller';
-import type { DiaHorario, Integrante, Sucursal, TallerNormalizado } from './taller';
+import type { DiaEspecial, DiaHorario, Integrante, Sucursal, TallerNormalizado } from './taller';
 
 type Origen = 'bujiaops' | 'respaldo';
 
@@ -29,13 +29,30 @@ export interface DatosDelTaller {
   email: string;
   /** Vacío si BujíaOps no trae equipo: no hay equipo escrito a mano. */
   equipo: Integrante[];
+  /** Días especiales próximos, listos para pintar. Vacío si no hay (no hay respaldo a mano: sin dato no hay aviso). */
+  diasEspeciales: DiaEspecialVista[];
   /** De dónde salió cada dato. */
   origen: Record<'direccion' | 'mapa' | 'horario' | 'whatsapp' | 'email' | 'equipo', Origen>;
+}
+
+export interface DiaEspecialVista {
+  /** «2026-12-25»: lo compara el navegador con la fecha de hoy. */
+  fecha: string;
+  /** «viernes 25 de diciembre». */
+  fechaTexto: string;
+  /** «25 dic». */
+  fechaCorta: string;
+  /** «Navidad» o vacío. */
+  motivo: string;
+  cerrado: boolean;
+  /** «Cerrado» o «10:00 a.m. – 2:00 p.m.». */
+  texto: string;
 }
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const ABREV = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const SCHEMA = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 /** Lunes primero: así se lee una semana en México. */
 const orden = (d: number) => (d + 6) % 7;
 
@@ -43,6 +60,30 @@ const orden = (d: number) => (d + 6) % 7;
 export function reloj(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number);
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a.m.' : 'p.m.'}`;
+}
+
+/** «2026-12-25» → «viernes 25 de diciembre» y «25 dic» (sin año: siempre es cercano). Se lee en UTC para que el huso del build no corra el día. */
+function fechaEnPalabras(ymd: string): { larga: string; corta: string } {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dia = DIAS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()].toLowerCase();
+  return { larga: `${dia} ${d} de ${MESES[m - 1]}`, corta: `${d} ${MESES[m - 1].slice(0, 3)}` };
+}
+
+/** Los días especiales en orden de fecha, con sus textos (spec 105). */
+export function diasEspecialesVista(upcoming: DiaEspecial[]): DiaEspecialVista[] {
+  return [...upcoming]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((d) => {
+      const { larga, corta } = fechaEnPalabras(d.date);
+      return {
+        fecha: d.date,
+        fechaTexto: larga,
+        fechaCorta: corta,
+        motivo: d.label ?? '',
+        cerrado: d.isClosed,
+        texto: d.isClosed ? 'Cerrado' : `${reloj(d.opensAt!)} – ${reloj(d.closesAt!)}`,
+      };
+    });
 }
 
 /**
@@ -143,6 +184,7 @@ export function construirDatos(t: TallerNormalizado): DatosDelTaller {
     telefono: (llamadas ?? wa)?.e164 ?? respaldo.whatsapp.e164,
     email: email ?? respaldo.contacto.email,
     equipo: t.equipo ?? [],
+    diasEspeciales: diasEspecialesVista(suc?.upcoming ?? []),
     origen: {
       direccion: direccionJson ? 'bujiaops' : 'respaldo',
       mapa: mapa ? 'bujiaops' : 'respaldo',

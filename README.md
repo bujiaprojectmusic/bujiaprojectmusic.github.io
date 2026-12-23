@@ -401,6 +401,7 @@ mezcla con el respaldo está en [`src/lib/tallerDatos.ts`](src/lib/tallerDatos.t
 | Dirección y mapa (`branches[0].address`, `location`) | BujíaOps; el mapa busca por coordenadas si las hay, si no por la dirección | footer, «Dónde estamos», JSON-LD (`streetAddress`, `geo`, `hasMap`) |
 | WhatsApp, correo (`contact`) | BujíaOps; el WhatsApp se vuelve `https://wa.me/<número>` | footer, «Dónde estamos», íconos de redes del header y «Síguenos», botón «Me interesa por WhatsApp» de `/venta/<artículo>`, JSON-LD |
 | Teléfono de llamadas (`contact.callPhone`, o el de la sucursal) | BujíaOps | sólo el `telephone` del JSON-LD |
+| Días especiales (`branches[0].hours.upcoming`: festivos y días con otro horario, con su motivo) | BujíaOps (*Ajustes → Sucursales → Días especiales*); sin respaldo a mano | banda bajo el header (faltan 7 días o menos), «Días que no estaremos» en `/nosotros` (todos), renglones del pie (14 días) |
 | Equipo (`team`) | BujíaOps; fotos por `astro:assets` como las de servicios | componente [`Equipo.astro`](src/components/taller/Equipo.astro), **todavía no puesto en ninguna página** (hoy el sitio no muestra equipo): `<Equipo />` en un MDX |
 
 - **Regla de respaldo:** lo que BujíaOps no trae —una sección en `null` (el
@@ -414,8 +415,13 @@ mezcla con el respaldo está en [`src/lib/tallerDatos.ts`](src/lib/tallerDatos.t
   pinta nada.
 - **Sólo se usan estas cuatro cosas.** Quiénes somos, preguntas y galería del
   JSON no se leen, y no entran a la huella. Con varias sucursales sólo se usa la
-  primera (el sitio tiene un local). Las excepciones de horario (`upcoming`:
-  «cerrado el 25 de diciembre») no se enseñan: el sitio nunca las tuvo.
+  primera (el sitio tiene un local).
+- **Días especiales (spec 105):** el HTML lleva todos con su fecha y **la
+  ventana se decide en el navegador**, con el hoy del visitante y sin red
+  ([`festivosScript.ts`](src/components/taller/festivosScript.ts)): lo pasado
+  desaparece aunque no se haya recompilado. La banda se puede cerrar (se
+  recuerda por fecha). Sin JavaScript se ve la lista completa y no la banda. Un
+  día ilegible (fecha que no existe, abierto sin horas) se descarta solo.
 - **Sigue a mano, a propósito:** redes sociales (Facebook, Instagram), el
   bloque de contraportada y los rellenos del **fanzine** (`DatosTaller`,
   `Relleno`, `vol-00`), porque tienen gemelo Typst que lee `src/data/taller.ts`

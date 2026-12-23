@@ -36,7 +36,12 @@
           { "weekday": 6, "isClosed": false, "opensAt": "10:00", "closesAt": "15:30" },
           { "weekday": 0, "isClosed": true, "opensAt": null, "closesAt": null }
         ],
-        "upcoming": [{ "date": "2026-12-25", "label": "Navidad", "isClosed": true, "opensAt": null, "closesAt": null }]
+        "upcoming": [
+          { "date": "2026-12-25", "label": "Navidad", "isClosed": true, "opensAt": null, "closesAt": null },
+          { "date": "2026-12-31", "label": "Víspera de Año Nuevo", "isClosed": false, "opensAt": "10:00", "closesAt": "14:00" },
+          { "date": "2027-01-01", "label": "Año Nuevo", "isClosed": true, "opensAt": null, "closesAt": null },
+          { "date": "2027-01-12", "label": "Inventario anual", "isClosed": true, "opensAt": null, "closesAt": null }
+        ]
       }
     }
   ],

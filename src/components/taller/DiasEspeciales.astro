@@ -1,0 +1,105 @@
+---
+// «Días que no estaremos» (spec 105): cada día especial que anuncia BujíaOps
+// (festivo cerrado u horario recortado) con la fecha en palabras, su estado y
+// el motivo. Va debajo del horario en «Dónde estamos»; la banda y el pie
+// ligan aquí (#dias-especiales), así que se usa una sola vez por página. Se ve
+// completa sin JavaScript; con él se esconden los días que ya pasaron
+// (festivosScript.ts). Sin días especiales no se pinta nada.
+// Borde izquierdo sólido = cerrado; punteado = abre con otro horario.
+import { datosDelTaller } from '../../lib/taller';
+
+const { diasEspeciales } = await datosDelTaller();
+---
+
+{
+  diasEspeciales.length > 0 && (
+    <div class="dias-esp" data-festivos id="dias-especiales">
+      <p class="dias-esp__label">Días que no estaremos</p>
+      <ul class="dias-esp__lista">
+        {diasEspeciales.map((d) => (
+          <li class:list={['dias-esp__row', { 'dias-esp__row--abierto': !d.cerrado }]} data-festivo data-fecha={d.fecha}>
+            <span class="dias-esp__fecha">{d.fechaTexto}</span>
+            <span class="dias-esp__estado">{d.texto}</span>
+            {d.motivo && <span class="dias-esp__motivo">{d.motivo}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+<style>
+  .dias-esp {
+    /* Que el header fijo no tape el título al llegar por la liga. */
+    scroll-margin-top: 6rem;
+  }
+  .dias-esp__label {
+    font-family: var(--font-head);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.75rem;
+    opacity: 0.7;
+    margin: 1.2rem 0 0.4rem;
+    text-align: left;
+  }
+  .dias-esp__lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+  .dias-esp__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    align-items: baseline;
+    margin: 0;
+    border-left: 4px solid var(--ink);
+    padding-left: 0.6rem;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  /* `display: grid` no debe revivir lo que el script escondió. */
+  .dias-esp__row[hidden] {
+    display: none;
+  }
+  .dias-esp__row--abierto {
+    border-left-style: dashed;
+  }
+  .dias-esp__fecha {
+    font-weight: 700;
+  }
+  .dias-esp__fecha::first-letter {
+    text-transform: uppercase;
+  }
+  .dias-esp__estado {
+    text-align: right;
+    white-space: nowrap;
+    font-size: 0.85em;
+  }
+  .dias-esp__row:not(.dias-esp__row--abierto) .dias-esp__estado {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .dias-esp__motivo {
+    grid-column: 1 / -1;
+    font-size: 0.9em;
+    opacity: 0.85;
+  }
+  @media (max-width: 480px) {
+    .dias-esp__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .dias-esp__estado {
+      text-align: left;
+    }
+  }
+</style>
+
+<script>
+  import './festivosScript';
+</script>

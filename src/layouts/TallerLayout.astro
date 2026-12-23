@@ -3,6 +3,7 @@ import '../styles/global.css';
 import { site, taller } from '../config/site';
 import Header from '../components/taller/Header.astro';
 import AnnouncementBar from '../components/taller/AnnouncementBar.astro';
+import AvisoFestivo from '../components/taller/AvisoFestivo.astro';
 import Footer from '../components/taller/Footer.astro';
 import BackToTop from '../components/taller/BackToTop.astro';
 import ColorSchemeStyles from '../components/ColorSchemeStyles.astro';
@@ -62,6 +63,7 @@ const imagenAbsoluta = image ? new URL(image.src, sitio).href : undefined;
   <body style={`--page-background:${taller.theme.pageBackground}`}>
     <AnnouncementBar />
     <Header />
+    <AvisoFestivo />
 
     <main>
       <slot />
