@@ -5,6 +5,7 @@
     "nombre": "Bujía Project Music",
     "zona": "America/Mexico_City"
   },
+  "ahora": null,
   "proxima": {
     "slug": "2027-01-16-punk-de-los-setenta-y-lo-que-vino-despues",
     "titulo": "Punk de los setenta y lo que vino después",
@@ -19,6 +20,7 @@
     "cupo": 8,
     "estado": "publicada",
     "enCurso": false,
+    "reproduccion": null,
     "minutos": 119,
     "aproximado": true,
     "discos": 5,
@@ -183,6 +185,7 @@
     "cupo": 8,
     "estado": "publicada",
     "enCurso": false,
+    "reproduccion": null,
     "minutos": 108,
     "aproximado": true,
     "discos": 2,

@@ -12,7 +12,7 @@
     "qa:fanzine": "node scripts/qa/fanzine.mjs",
     "qa:test": "node --test tests/qa/enlaces.test.mjs tests/qa/indice.test.mjs tests/qa/creditos.test.mjs tests/qa/privacidad.test.mjs tests/qa/axe.test.mjs tests/qa/impreso.test.mjs",
     "check:componentes": "node scripts/check-componentes.mjs",
-    "test:web": "node --test tests/web/fachadas.test.mjs tests/web/venta.test.mjs tests/web/servicios.test.mjs tests/web/taller.test.mjs tests/web/escucha.test.mjs",
+    "test:web": "node --test tests/web/fachadas.test.mjs tests/web/venta.test.mjs tests/web/servicios.test.mjs tests/web/taller.test.mjs tests/web/escucha.test.mjs tests/web/escucha-pagina.test.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "print:install": "bash scripts/print/install-typst.sh",

@@ -86,6 +86,7 @@ export const taller = {
     { label: 'Nosotros', href: '/nosotros' },
     { label: 'Servicios', href: '/servicios' },
     { label: 'En venta', href: '/venta' },
+    { label: 'Escucha', href: '/escucha' },
     { label: 'Blog', href: '/archive' },
     { label: 'Fanzine', href: '/fanzine' },
   ],
@@ -204,6 +205,15 @@ export const taller = {
     avisar: 'Aviso que voy',
     calendario: 'Agregar al calendario',
     anteriorLabel: 'La vez pasada sonó',
+    verTodas: 'Ver todas las sesiones',
+    // Página /escucha: la próxima y la anterior como en la home, y debajo
+    // todas las sesiones con su programa (hora, carátula, artista, disco).
+    pagina: {
+      description: 'Las tardes de vinilos del taller: qué suena, a qué hora, y las sesiones pasadas.',
+      listaTitle: 'Todas las sesiones',
+      vacia: 'Todavía no hay sesiones publicadas. La primera se anuncia aquí.',
+      error: 'No pudimos cargar las sesiones. Vuelve a intentar en un momento.',
+    },
     // Esquema de color (ver colorSchemes acá abajo): negro con verde ácido.
     colorScheme: 'tornamesa' as const,
     // Si no hay sesión por venir pero sí una pasada, ¿se enseña la sección

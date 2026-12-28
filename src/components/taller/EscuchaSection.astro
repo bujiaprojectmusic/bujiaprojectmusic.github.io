@@ -3,9 +3,11 @@
 // la próxima tarde de vinilos del taller —fecha, horario, y el programa lado
 // por lado con carátula y a qué hora empieza y termina cada uno— y la
 // anterior. Si la sesión está en curso, arriba va «Sonando ahora» con el
-// disco que toca en este momento (por el reloj del visitante y las horas del
-// JSON) y se pone al día solo mientras la página está abierta. Los datos NO se
-// compilan: salen de tornamesa (servicio aparte; contrato escucha.json v1,
+// disco que toca: manda `reproduccion` (lo que apretaron en tornamesa:
+// reproducir, siguiente lado, pausa) y, si nadie apretó nada, el reloj del
+// visitante contra las horas del JSON. El día de la sesión vuelve a leer el
+// JSON cada medio minuto, así lo que pasa en el taller se ve aquí sin
+// recargar. Los datos NO se compilan: salen de tornamesa (servicio aparte; contrato escucha.json v1,
 // dirección en scripts/escucha/escucha.mjs) y se leen desde el NAVEGADOR al
 // cargar, así que publicar una sesión allá se ve aquí al momento, sin deploy.
 //
@@ -17,9 +19,15 @@
 // mismo servidor que escucha.json. Textos y color: taller.escucha en site.ts.
 import { taller } from '../../config/site';
 import { datosDelTaller } from '../../lib/taller';
+import { withBase } from '../../utils/withBase';
 import StickerTitle from './StickerTitle.astro';
 import { ESCUCHA_URL } from '../../../scripts/escucha/escucha.mjs';
 
+interface Props {
+  /** false en /escucha, que ya es la página de todas las sesiones. */
+  ligaATodas?: boolean;
+}
+const { ligaATodas = true } = Astro.props;
 const { escucha } = taller;
 const { whatsapp } = await datosDelTaller();
 ---
@@ -38,6 +46,23 @@ const { whatsapp } = await datosDelTaller();
       <h2 id="escucha-titulo" class="escucha-section__h2"><StickerTitle text={escucha.title} /></h2>
       <p class="escucha-section__subtitle">{escucha.subtitle}</p>
     </header>
+
+    {/* Un disco suelto sonando en el taller (sin sesión): «voy a poner tal vinilo ahora». */}
+    <article class="escucha-suelto" data-e-sesion="suelto" hidden aria-live="polite">
+      <p class="escucha-ahora__label">Sonando ahora en el taller</p>
+      <div class="escucha-ahora__cuerpo">
+        <span class="escucha-ahora__img">
+          <img data-a="caratula" alt="" decoding="async" />
+          <span class="escucha-ahora__sin" data-a="inicial" aria-hidden="true"></span>
+        </span>
+        <div class="escucha-ahora__texto">
+          <p class="escucha-ahora__artista" data-a="artista"></p>
+          <p class="escucha-ahora__titulo" data-a="titulo"></p>
+          <p class="escucha-ahora__lado"><span data-a="lado"></span> · <span data-a="horas"></span></p>
+          <p class="escucha-ahora__sigue" data-a="nota" hidden></p>
+        </div>
+      </div>
+    </article>
 
     <article class="escucha-prox" data-e-sesion="proxima" hidden>
       <p class="escucha-prox__cuando">
@@ -81,6 +106,12 @@ const { whatsapp } = await datosDelTaller();
       <p class="escucha-ant__fecha"><span data-e="fecha"></span><span data-e="titulo-sep" hidden> · </span><span data-e="titulo"></span></p>
       <ol class="escucha-programa escucha-programa--chica" data-e="programa" aria-label="Programa de la sesión anterior"></ol>
     </aside>
+
+    {ligaATodas && (
+      <p class="escucha-section__todas">
+        <a href={withBase('/escucha')} class="escucha-link">{escucha.verTodas}</a>
+      </p>
+    )}
   </div>
 
   {/* Molde de una pieza del programa: un lado de un disco. */}
@@ -101,9 +132,11 @@ const { whatsapp } = await datosDelTaller();
 <script>
   type Disco = { id: number; artista: string; titulo: string; caratula: string | null };
   type Pieza = { orden: number; disco: Disco; lado: string; minutos: number | null; aproximado: boolean; inicio?: string; fin?: string; inicioIso?: string; finIso?: string };
+  type Reproduccion = { estado: 'en_curso' | 'pausada' | 'terminada'; ladoOrden: number };
   type Sesion = {
     slug: string; titulo: string | null; nota: string | null; fecha: string; fechaTexto: string;
     inicio: string; fin: string; inicioIso?: string; finIso?: string; cupo: number | null; enCurso: boolean;
+    reproduccion?: Reproduccion | null;
     minutos: number; aproximado: boolean; discos: number; programa: Pieza[]; url: string; ics: string;
   };
 
@@ -117,6 +150,7 @@ const { whatsapp } = await datosDelTaller();
     const molde = sec.querySelector<HTMLTemplateElement>('#escucha-pieza')!;
     const cajaProx = sec.querySelector<HTMLElement>('[data-e-sesion="proxima"]')!;
     const cajaAnt = sec.querySelector<HTMLElement>('[data-e-sesion="anterior"]')!;
+    const cajaSuelto = sec.querySelector<HTMLElement>('[data-e-sesion="suelto"]')!;
 
     const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const faltan = (fecha: string) => Math.round((Date.parse(`${fecha}T00:00:00Z`) - Date.parse(`${ymd(new Date())}T00:00:00Z`)) / 864e5);
@@ -161,32 +195,51 @@ const { whatsapp } = await datosDelTaller();
       }
     };
 
-    /** «Sonando ahora»: el lado cuyo horario incluye este instante; entre lados, el cambio de disco. */
+    /**
+     * «Sonando ahora». Con `reproduccion` (apretaron Reproducir en tornamesa)
+     * manda ella: el lado es `ladoOrden`, y el estado dice en curso o en pausa.
+     * Sin ella, el lado cuyo horario incluye este instante; entre lados, el
+     * cambio de disco.
+     */
     const marcarAhora = (s: Sesion) => {
       const ahora = Date.now();
       const caja = cajaProx.querySelector<HTMLElement>('[data-e="ahora"]')!;
       const a = (n: string) => caja.querySelector<HTMLElement>(`[data-a="${n}"]`)!;
       const programa = Array.isArray(s.programa) ? s.programa.filter(conHoras) : [];
+      const rep = s.reproduccion && typeof s.reproduccion === 'object' && /^(en_curso|pausada|terminada)$/.test(String(s.reproduccion.estado)) ? s.reproduccion : null;
       const ini = ms(s.inicioIso);
       const fin = ms(s.finIso);
-      const enCurso = Number.isNaN(ini) || Number.isNaN(fin) ? s.enCurso === true : ini <= ahora && ahora < fin;
-      cajaProx.querySelector<HTMLElement>('[data-e="encurso"]')!.hidden = !enCurso;
+      const enCurso = rep ? rep.estado !== 'terminada' : Number.isNaN(ini) || Number.isNaN(fin) ? s.enCurso === true : ini <= ahora && ahora < fin;
+      const badge = cajaProx.querySelector<HTMLElement>('[data-e="encurso"]')!;
+      badge.hidden = !enCurso;
+      badge.textContent = rep ? (rep.estado === 'pausada' ? 'En pausa' : 'Reproducción en curso') : 'En curso';
       cajaProx.querySelector<HTMLElement>('[data-e="cuando"]')!.textContent = enCurso ? '' : cuando(faltan(s.fecha));
       const lis = cajaProx.querySelectorAll<HTMLElement>('[data-e="programa"] > li');
       let suena = -1;
       let sigue = -1;
       programa.forEach((p, i) => {
-        const pi = ms(p.inicioIso);
-        const pf = ms(p.finIso);
-        if (pi <= ahora && ahora < pf) suena = i;
-        if (sigue < 0 && pi > ahora) sigue = i;
-        lis[i]?.classList.toggle('escucha-pieza--sonando', pi <= ahora && ahora < pf);
-        lis[i]?.classList.toggle('escucha-pieza--sono', pf <= ahora);
+        let sonando: boolean;
+        let sono: boolean;
+        if (rep) {
+          sonando = enCurso && p.orden === rep.ladoOrden;
+          sono = rep.estado === 'terminada' || p.orden < rep.ladoOrden;
+          if (sigue < 0 && p.orden > rep.ladoOrden) sigue = i;
+        } else {
+          const pi = ms(p.inicioIso);
+          const pf = ms(p.finIso);
+          sonando = pi <= ahora && ahora < pf;
+          sono = pf <= ahora;
+          if (sigue < 0 && pi > ahora) sigue = i;
+        }
+        if (sonando) suena = i;
+        lis[i]?.classList.toggle('escucha-pieza--sonando', sonando);
+        lis[i]?.classList.toggle('escucha-pieza--sono', sono);
       });
-      const actual = suena >= 0 ? programa[suena] : enCurso && sigue >= 0 ? programa[sigue] : null;
+      const actual = suena >= 0 ? programa[suena] : enCurso && !rep && sigue >= 0 ? programa[sigue] : null;
       caja.hidden = !enCurso || !actual;
+      caja.classList.toggle('escucha-ahora--pausa', rep?.estado === 'pausada');
       if (!actual) return;
-      a('label').textContent = suena >= 0 ? 'Sonando ahora' : 'Cambio de disco · sigue';
+      a('label').textContent = rep ? (rep.estado === 'pausada' ? 'En pausa' : 'Sonando ahora') : suena >= 0 ? 'Sonando ahora' : 'Cambio de disco · sigue';
       ponCaratula(a('caratula') as HTMLImageElement, a('inicial'), actual.disco);
       a('artista').textContent = texto(actual.disco?.artista);
       a('titulo').textContent = texto(actual.disco?.titulo);
@@ -237,30 +290,49 @@ const { whatsapp } = await datosDelTaller();
       }
     };
 
+    type Ahora = { disco: Disco; lado: string; inicio: string; fin: string; nota: string | null; sesion: string | null };
+    /** El disco suelto del tocadiscos (sin sesión). Lo de una sesión lo pinta marcarAhora. */
+    const pintarSuelto = (a: Ahora | null) => {
+      const suelto = a && typeof a === 'object' && a.sesion == null && a.disco ? a : null;
+      cajaSuelto.hidden = !suelto;
+      if (!suelto) return;
+      const el = (n: string) => cajaSuelto.querySelector<HTMLElement>(`[data-a="${n}"]`)!;
+      ponCaratula(el('caratula') as HTMLImageElement, el('inicial'), suelto.disco);
+      el('artista').textContent = texto(suelto.disco.artista);
+      el('titulo').textContent = texto(suelto.disco.titulo);
+      el('lado').textContent = `Lado ${texto(suelto.lado)}`;
+      el('horas').textContent = /^\d\d:\d\d$/.test(texto(suelto.inicio)) ? `desde las ${hora12(suelto.inicio)}` : '';
+      el('nota').textContent = texto(suelto.nota);
+      el('nota').hidden = !suelto.nota;
+    };
+
     let reloj: number | undefined;
+    let ultimo = '';
     const cargar = () =>
       fetch(url, { headers: { accept: 'application/json' } })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d: { version?: number; proxima?: Sesion | null; anterior?: Sesion | null } | null) => {
+        .then((d: { version?: number; ahora?: Ahora | null; proxima?: Sesion | null; anterior?: Sesion | null } | null) => {
           if (!d || d.version !== 1) return;
           const proxima = d.proxima ?? null;
           const anterior = d.anterior ?? null;
+          const suelto = d.ahora && d.ahora.sesion == null ? d.ahora : null;
           clearInterval(reloj);
-          if (!proxima && !(anterior && sec.dataset.soloAnterior)) {
+          if (!proxima && !suelto && !(anterior && sec.dataset.soloAnterior)) {
             sec.hidden = true;
             return;
           }
-          pintar(cajaProx, proxima);
-          pintar(cajaAnt, anterior);
-          if (proxima) {
-            marcarAhora(proxima);
-            // El día de la sesión, el «sonando ahora» sigue al reloj cada medio
-            // minuto, y cada cinco se vuelve a leer el JSON por si cambió el programa.
-            if (faltan(proxima.fecha) <= 0) {
-              let n = 0;
-              reloj = window.setInterval(() => (++n % 10 ? marcarAhora(proxima) : cargar()), 30_000);
-            }
+          // Sólo se vuelve a pintar si cambió algo (si no, parpadearían las carátulas).
+          const huella = JSON.stringify([suelto, proxima, anterior]);
+          if (huella !== ultimo) {
+            ultimo = huella;
+            pintarSuelto(suelto);
+            pintar(cajaProx, proxima);
+            pintar(cajaAnt, anterior);
           }
+          if (proxima) marcarAhora(proxima);
+          // El día de la sesión, o mientras algo suena, se vuelve a leer el JSON
+          // cada medio minuto: lo que aprietan en el taller se ve aquí sin recargar.
+          if (suelto || (proxima && (faltan(proxima.fecha) <= 0 || proxima.reproduccion))) reloj = window.setInterval(cargar, 30_000);
           sec.hidden = false;
         })
         .catch(() => {});
@@ -418,6 +490,25 @@ const { whatsapp } = await datosDelTaller();
     text-decoration-color: var(--accent);
     text-decoration-thickness: 2px;
     text-underline-offset: 0.25em;
+  }
+
+  .escucha-suelto {
+    max-width: 60rem;
+    margin: 0 auto 1.6rem;
+    padding: 1rem 1.1rem 1.1rem;
+    border: 3px solid var(--accent);
+    border-radius: 8px;
+    background: rgba(212, 255, 47, 0.07);
+  }
+  .escucha-suelto[hidden] {
+    display: none;
+  }
+  .escucha-section__todas {
+    text-align: center;
+    margin: 1.8rem 0 0;
+  }
+  .escucha-ahora--pausa .escucha-ahora__label::before {
+    animation: none;
   }
 
   /* «Sonando ahora»: carátula grande con marco ácido. */

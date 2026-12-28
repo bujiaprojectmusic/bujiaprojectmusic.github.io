@@ -1,0 +1,18 @@
+---
+// /escucha: las sesiones de escucha de vinilos del taller. Arriba, lo mismo
+// que la home (qué suena ahora, la próxima con su programa por horas y la
+// anterior); abajo, todas las sesiones con su lista: hora, carátula, artista
+// y disco. Nada se compila: todo sale de tornamesa desde el navegador
+// (scripts/escucha/escucha.mjs tiene la dirección). Textos: taller.escucha.
+import TallerLayout from '../layouts/TallerLayout.astro';
+import EscuchaSection from '../components/taller/EscuchaSection.astro';
+import EscuchaLista from '../components/taller/EscuchaLista.astro';
+import { taller } from '../config/site';
+
+const { escucha } = taller;
+---
+
+<TallerLayout title={escucha.title} description={escucha.pagina.description}>
+  <EscuchaSection ligaATodas={false} />
+  <EscuchaLista />
+</TallerLayout>

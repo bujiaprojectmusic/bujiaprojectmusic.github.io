@@ -10,5 +10,8 @@
 /** La dirección de escucha.json en tornamesa (producción). */
 export const ESCUCHA_URL = 'https://tornamesa.bujiaprojectmusic.com/escucha.json';
 
+/** Todas las sesiones publicadas (y canceladas), de la más nueva a la más vieja: para /escucha. */
+export const SESIONES_URL = new URL('sesiones.json', ESCUCHA_URL).href;
+
 /** Versión del contrato que este sitio entiende. */
 export const ESCUCHA_VERSION = 1;

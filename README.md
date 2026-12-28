@@ -332,7 +332,7 @@ pinta con su propio estilo en `/venta` y `/venta/<artículo>`.
 - **Pruebas:** `npm run test:content` (contrato, precios, WhatsApp, huella) y
   `npm run test:web` (vista previa para compartir y puesta al día, sobre `dist/`).
 
-## Sesiones de escucha: tornamesa (home)
+## Sesiones de escucha: tornamesa (home y /escucha)
 
 Las tardes de vinilos del taller **no se escriben en este repo ni se
 compilan**. Viven en [tornamesa](https://github.com/richartl/tornamesa), un
@@ -371,6 +371,29 @@ hero).
   [`tests/fixtures/escucha.json`](tests/fixtures/escucha.json) (copia de
   `contrato/escucha.ejemplo.json` del repo tornamesa; si el contrato cambia,
   se copia de nuevo) y revisa la sección sobre `dist/` con el reloj congelado.
+
+**Lo que de verdad suena manda.** `escucha.json` trae `ahora` (qué suena en el
+taller en este momento) y, por sesión, `reproduccion` (lo que apretaron en
+tornamesa: reproducir, siguiente lado, pausa, terminar). Con eso la sección
+de la home se porta como un widget:
+
+- Si hay `reproduccion`, el badge dice «Reproducción en curso» o «En pausa» y
+  «Sonando ahora» enseña el lado que dice tornamesa, no el que tocaría por el
+  reloj (el horario del programa ya viene recalculado desde las horas reales).
+- Si `ahora` trae un disco suelto (sin sesión: «voy a poner tal vinilo
+  ahora»), se enseña «Sonando ahora en el taller» aunque no haya sesión.
+- El día de la sesión, o mientras algo suena, la página vuelve a leer el JSON
+  cada medio minuto y sólo repinta si algo cambió. Nada de esto despliega el
+  sitio.
+
+**`/escucha`** (`src/pages/escucha.astro`, en el menú como «Escucha») lleva
+arriba la misma sección que la home y abajo `EscuchaLista.astro`: todas las
+sesiones publicadas y canceladas de `sesiones.json`, cada una con su programa
+como lista (hora en que empieza cada lado, carátula, artista, disco, lado,
+minutos), estado («Próxima», «Hoy», «Reproducción en curso», «Ya sonó»,
+«Cancelada») y liga al calendario para las que vienen. Pruebas:
+`tests/web/escucha-pagina.test.mjs`.
+
 
 ## Servicios (desde BujíaOps)
 

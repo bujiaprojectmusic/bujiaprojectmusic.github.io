@@ -11,6 +11,11 @@
 //  - «Hoy» / «Mañana» / «En N días» según el reloj del navegador;
 //  - en curso: «Sonando ahora» con el disco que toca por el reloj, lo que
 //    sigue, el cambio de disco entre lados, y se pone al día solo;
+//  - con `reproduccion` (apretaron Reproducir en tornamesa): manda ella sobre
+//    el reloj: «Reproducción en curso», el lado que dice, «En pausa», y el día
+//    de la sesión vuelve a leer el JSON cada medio minuto;
+//  - con `ahora` sin sesión (un disco suelto en el tocadiscos): se enseña
+//    «Sonando ahora en el taller» aunque no haya sesión;
 //  - sin próxima (o sin nada, o tornamesa caído, u otra versión): oculta;
 //  - una carátula o liga de otro servidor no se pinta; el texto entra como texto.
 // Corre: npm run test:web  (Chromium de Playwright; PW_CHROMIUM=/ruta si hace falta).
@@ -161,6 +166,85 @@ test('en curso: «Sonando ahora» con el disco que toca por el reloj, y lo que s
   assert.ok(await ahora.isHidden());
   assert.ok(await prox.locator('[data-e="encurso"]').isVisible());
   await ctx.close();
+});
+
+test('con reproducción real manda el botón, no el reloj; y se pone al día cada medio minuto', async () => {
+  // Sábado 16 de enero, 17:40 de México: por reloj tocaría el lado 3 (Black Sabbath, 17:36–17:58),
+  // pero en el taller empezaron 12 minutos tarde y van en el lado 2.
+  const conRep = JSON.parse(JSON.stringify(fixture));
+  const prox = conRep.proxima;
+  prox.reproduccion = { estado: 'en_curso', iniciadaEn: '2027-01-16T23:12:00.000Z', ladoOrden: 2, ladoDesde: '2027-01-16T23:30:00.000Z', terminadaEn: null, actualizadoEn: '2027-01-16T23:30:00.000Z' };
+  // Horario ya recalculado por tornamesa desde las horas reales (como lo hace programaDe).
+  prox.programa[0].inicio = '17:12'; prox.programa[0].fin = '17:27';
+  prox.programa[1].inicio = '17:30'; prox.programa[1].fin = '17:47';
+  prox.programa[2].inicio = '17:49'; prox.programa[2].fin = '18:11';
+  const { ctx, page, seccion } = await abrir(conRep, new Date('2027-01-16T23:40:00Z'));
+  const ahora = seccion.locator('[data-e="ahora"]');
+  assert.equal(await seccion.locator('[data-e="encurso"]').textContent(), 'Reproducción en curso');
+  assert.equal(await ahora.locator('[data-a="label"]').textContent(), 'Sonando ahora');
+  assert.equal(await ahora.locator('[data-a="artista"]').textContent(), 'Dead Kennedys', 'el lado 2 que dice tornamesa, no el 3 del reloj');
+  assert.equal(await ahora.locator('[data-a="horas"]').textContent(), '5:30 – 5:47 p.m.');
+  assert.equal(await seccion.locator('.escucha-pieza--sonando [data-p="artista"]').textContent(), 'Dead Kennedys');
+  assert.equal(await seccion.locator('.escucha-pieza--sono').count(), 1);
+
+  // En el taller aprietan «Pausa» y luego «Siguiente lado»: la página lo lee sola a los 30 s.
+  let respuesta = conRep;
+  await ctx.unroute('**/*');
+  await ctx.route('**/*', (route) => {
+    const url = route.request().url();
+    if (url.startsWith(base)) return route.continue();
+    if (url === ESCUCHA_URL) return route.fulfill({ json: respuesta, headers: { 'access-control-allow-origin': '*' } });
+    return route.fulfill({ body: SVG, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' } });
+  });
+  respuesta = JSON.parse(JSON.stringify(conRep));
+  respuesta.proxima.reproduccion.estado = 'pausada';
+  // El reloj de la página está congelado (los timers de waitForFunction también lo
+  // estarían): se espera la respuesta y luego se pregunta al DOM con tiempo real.
+  const espera = async (fn) => {
+    for (let i = 0; i < 50 && !(await page.evaluate(fn)); i++) await new Promise((r) => setTimeout(r, 100));
+    assert.ok(await page.evaluate(fn), `no se puso al día: ${fn}`);
+  };
+  await page.clock.runFor(31_000);
+  await espera(() => document.querySelector('[data-escucha] [data-e="encurso"]')?.textContent === 'En pausa');
+  assert.equal(await ahora.locator('[data-a="label"]').textContent(), 'En pausa');
+  respuesta = JSON.parse(JSON.stringify(conRep));
+  respuesta.proxima.reproduccion.ladoOrden = 3;
+  await page.clock.runFor(31_000);
+  await espera(() => document.querySelector('[data-escucha] [data-e="ahora"] [data-a="artista"]')?.textContent === 'Black Sabbath');
+  assert.equal(await seccion.locator('.escucha-pieza--sono').count(), 2);
+  // Terminada: deja de estar en curso.
+  respuesta = JSON.parse(JSON.stringify(conRep));
+  respuesta.proxima.reproduccion.estado = 'terminada';
+  await page.clock.runFor(31_000);
+  await espera(() => document.querySelector('[data-escucha] [data-e="encurso"]')?.hidden === true);
+  assert.equal(await ahora.isHidden(), true);
+  await ctx.close();
+});
+
+test('un disco suelto en el tocadiscos (sin sesión) se enseña aunque no haya sesión', async () => {
+  const suelto = {
+    version: ESCUCHA_VERSION, generado: '2027-01-19T22:00:00.000Z', taller: fixture.taller,
+    ahora: { disco: fixture.proxima.programa[2].disco, lado: 'B', minutos: 20.3, aproximado: true, inicio: '16:00', fin: '16:20', inicioIso: '2027-01-19T22:00:00.000Z', finIso: '2027-01-19T22:20:00.000Z', nota: 'tarde de taller', sesion: null, orden: null },
+    proxima: null, anterior: fixture.anterior,
+  };
+  const { ctx, seccion, caratulas } = await abrir(suelto, new Date('2027-01-19T22:05:00Z'));
+  assert.equal(await seccion.isVisible(), true);
+  const caja = seccion.locator('[data-e-sesion="suelto"]');
+  assert.equal(await caja.isVisible(), true);
+  assert.equal(await caja.locator('[data-a="artista"]').textContent(), 'Black Sabbath');
+  assert.equal(await caja.locator('[data-a="titulo"]').textContent(), 'Paranoid');
+  assert.equal(await caja.locator('[data-a="lado"]').textContent(), 'Lado B');
+  assert.equal(await caja.locator('[data-a="horas"]').textContent(), 'desde las 4:00 p.m.');
+  assert.equal(await caja.locator('[data-a="nota"]').textContent(), 'tarde de taller');
+  assert.match(await caja.locator('img').getAttribute('src'), new RegExp(`^https://${HOST}/caratulas/`));
+  assert.ok(caratulas.length >= 1);
+  assert.equal(await seccion.locator('[data-e-sesion="proxima"]').isHidden(), true);
+  // Cuando venga de una sesión, no se duplica: lo pinta «Sonando ahora» de la sesión.
+  await ctx.close();
+  const deSesion = { ...fixture, ahora: { ...suelto.ahora, sesion: fixture.proxima.slug, orden: 1 } };
+  const b = await abrir(deSesion);
+  assert.equal(await b.seccion.locator('[data-e-sesion="suelto"]').isHidden(), true);
+  await b.ctx.close();
 });
 
 test('sin próxima, sin nada, caído u otra versión: la sección no se enseña', async () => {
