@@ -8,7 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 /** La dirección de escucha.json en tornamesa (producción). */
-export const ESCUCHA_URL = 'https://tornamesa.bujiops.app/escucha.json';
+export const ESCUCHA_URL = 'https://tornamesa.staging.bujiops.app/escucha.json';
 
 /** Todas las sesiones publicadas (y canceladas), de la más nueva a la más vieja: para /escucha. */
 export const SESIONES_URL = new URL('sesiones.json', ESCUCHA_URL).href;
