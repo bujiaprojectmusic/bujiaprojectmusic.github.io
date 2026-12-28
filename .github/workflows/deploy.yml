@@ -458,6 +458,23 @@ jobs:
           path: pages/artifact.tar
           retention-days: 1
           if-no-files-found: error
+          # Si este job se vuelve a correr, el artifact ya existe en el run.
+          overwrite: true
+
+      # deploy-pages busca el artifact por nombre en la API, y recién subido
+      # puede tardar unos segundos en aparecer (pasó: subido a las :55,
+      # «Found 0 artifact(s)» a las :56). Se espera hasta verlo.
+      - name: Esperar a que la API vea el artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOMBRE: github-pages-${{ needs.build.outputs.tree || needs.reusar.outputs.tree }}
+        run: |
+          for i in $(seq 1 12); do
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=$NOMBRE" --jq '.total_count')
+            if [ "${n:-0}" -gt 0 ]; then echo "artifact $NOMBRE visible"; exit 0; fi
+            echo "todavía no ($i/12)…"; sleep 5
+          done
+          echo "::error::El artifact $NOMBRE no apareció en la API en 60 s."; exit 1
 
       - id: deployment
         uses: actions/deploy-pages@v4
