@@ -340,7 +340,7 @@ servicio aparte del sitio y de BujíaOps, y la home las enseña en la sección
 «Sesión de escucha» (clave `'escucha'` en `taller.homeSections`, debajo del
 hero).
 
-- **De dónde sale:** `https://tornamesa.bujiaprojectmusic.com/escucha.json`
+- **De dónde sale:** `https://tornamesa.bujiops.app/escucha.json`
   (contrato `escucha.json` v1: sólo lectura, sin llave; trae la próxima sesión
   publicada —o la que está sonando— y la anterior, con el programa **por
   lados**, duración, carátulas y ligas). La dirección vive en un solo lugar:
