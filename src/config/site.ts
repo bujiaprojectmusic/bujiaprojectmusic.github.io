@@ -211,6 +211,9 @@ export const taller = {
     cinturon: {
       tag: 'Reproduciendo',
       tagMas: 'en la consola del taller',
+      // Con el interruptor de Spotify encendido en tornamesa (fuente 'spotify').
+      spotifyTag: 'Sonando',
+      spotifyTagMas: 'desde Spotify',
       pregunta: '¿Quieres escucharlo?',
       // El botón lleva a «Dónde estamos» (dirección, horario y mapa).
       llegar: 'Cáele al taller',

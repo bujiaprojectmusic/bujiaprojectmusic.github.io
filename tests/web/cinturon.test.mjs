@@ -101,6 +101,33 @@ test('el canal en vivo lo enciende con portada, artista y álbum (sin lado) y lo
   await b.ctx.close();
 });
 
+test('con fuente spotify: «Sonando desde Spotify», la canción grande, el álbum chico y sin «Cáele al taller»', async () => {
+  const SPOTIFY = {
+    ...PARANOID,
+    fuente: 'spotify',
+    pista: 'Cumbia Is the New Punk',
+    disco: { id: 0, artista: 'Son Rompe Pera', titulo: 'Chimborazo', anio: 2023, caratula: `https://${HOST}/caratulas/spotify-alb1.jpg`, discogs: null },
+  };
+  const { ctx, page, cinturon } = await abrir('/', { canal: sse(evento(SPOTIFY) + evento(PARANOID)) });
+  await espera(page, () => !document.querySelector('[data-cinturon]').hidden, 'se enciende');
+  // Llega Spotify y luego el vinilo: al final gana el vinilo (lo decide tornamesa), pero antes se pintó Spotify.
+  await espera(page, () => document.querySelector('[data-c="album"]').textContent === 'Paranoid', 'el vinilo');
+  assert.equal(await cinturon.locator('[data-c="pista"]').isHidden(), true, 'en vinilo no hay línea de álbum chico');
+  assert.match(await cinturon.textContent(), /en la consola del taller/);
+  await ctx.close();
+  const s = await abrir('/', { canal: sse(evento(SPOTIFY)) });
+  await espera(s.page, () => !document.querySelector('[data-cinturon]').hidden, 'se enciende');
+  assert.equal(await s.cinturon.locator('[data-c="tag"]').textContent(), 'Sonando');
+  assert.equal(await s.cinturon.locator('[data-c="tag-mas"]').textContent(), 'desde Spotify');
+  assert.equal(await s.cinturon.locator('[data-c="artista"]').textContent(), 'Son Rompe Pera');
+  assert.equal(await s.cinturon.locator('[data-c="album"]').textContent(), 'Cumbia Is the New Punk');
+  assert.equal(await s.cinturon.locator('[data-c="pista"]').textContent(), 'Chimborazo · 2023');
+  assert.equal(await s.cinturon.locator('img').getAttribute('src'), SPOTIFY.disco.caratula);
+  assert.equal(await s.cinturon.locator('a.cinturon__llegar').isVisible(), false, 'sin «Cáele al taller»');
+  assert.equal(await s.cinturon.textContent().then((t) => /Cáele al taller/.test(t)), true, 'el botón sigue en el DOM, sólo oculto');
+  await s.ctx.close();
+});
+
 test('si el canal no se puede, relee ahora.json cada 15 s: enciende, y apaga cuando tornamesa lo quita', async () => {
   let respuesta = { version: 1, ahora: null, generado: '' };
   const { ctx, page, cinturon, llamadas } = await abrir('/', { canal: null, ahoraJson: () => respuesta });
