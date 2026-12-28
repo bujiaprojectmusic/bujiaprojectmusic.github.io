@@ -36,6 +36,7 @@
           "titulo": "Ramones",
           "anio": 1976,
           "sello": "Sire",
+          "prestadoPor": null,
           "caratula": "https://tornamesa.bujiaprojectmusic.com/caratulas/ramones-ramones.svg",
           "discogs": null
         },
@@ -56,6 +57,7 @@
           "titulo": "Fresh Fruit For Rotting Vegetables",
           "anio": 1980,
           "sello": "Cherry Red",
+          "prestadoPor": null,
           "caratula": "https://tornamesa.bujiaprojectmusic.com/caratulas/dead-kennedys-fresh-fruit.svg",
           "discogs": null
         },
@@ -76,6 +78,7 @@
           "titulo": "Paranoid",
           "anio": 1970,
           "sello": "Vertigo",
+          "prestadoPor": null,
           "caratula": "https://tornamesa.bujiaprojectmusic.com/caratulas/black-sabbath-paranoid.svg",
           "discogs": null
         },
@@ -96,6 +99,7 @@
           "titulo": "Double Nickels On The Dime",
           "anio": 1984,
           "sello": "SST",
+          "prestadoPor": null,
           "caratula": "https://tornamesa.bujiaprojectmusic.com/caratulas/minutemen-double-nickels.svg",
           "discogs": null
         },
@@ -116,6 +120,7 @@
           "titulo": "Wild Teen-Punk From Peru 1965",
           "anio": 2010,
           "sello": "Munster",
+          "prestadoPor": null,
           "caratula": "https://tornamesa.bujiaprojectmusic.com/caratulas/los-saicos-wild-teen-punk.svg",
           "discogs": null
         },
@@ -136,6 +141,7 @@
           "titulo": "Ramones",
           "anio": 1976,
           "sello": "Sire",
+          "prestadoPor": null,
           "caratula": "https://tornamesa.bujiaprojectmusic.com/caratulas/ramones-ramones.svg",
           "discogs": null
         },
@@ -156,6 +162,7 @@
           "titulo": "Fresh Fruit For Rotting Vegetables",
           "anio": 1980,
           "sello": "Cherry Red",
+          "prestadoPor": null,
           "caratula": "https://tornamesa.bujiaprojectmusic.com/caratulas/dead-kennedys-fresh-fruit.svg",
           "discogs": null
         },
@@ -202,6 +209,7 @@
           "titulo": "Re",
           "anio": 1994,
           "sello": "WEA",
+          "prestadoPor": null,
           "caratula": "https://tornamesa.bujiaprojectmusic.com/caratulas/cafe-tacvba-re.svg",
           "discogs": null
         },
@@ -222,6 +230,7 @@
           "titulo": "Re",
           "anio": 1994,
           "sello": "WEA",
+          "prestadoPor": null,
           "caratula": "https://tornamesa.bujiaprojectmusic.com/caratulas/cafe-tacvba-re.svg",
           "discogs": null
         },
@@ -242,6 +251,7 @@
           "titulo": "El silencio",
           "anio": 1992,
           "sello": "RCA",
+          "prestadoPor": null,
           "caratula": "https://tornamesa.bujiaprojectmusic.com/caratulas/caifanes-el-silencio.svg",
           "discogs": null
         },
@@ -262,6 +272,7 @@
           "titulo": "El silencio",
           "anio": 1992,
           "sello": "RCA",
+          "prestadoPor": null,
           "caratula": "https://tornamesa.bujiaprojectmusic.com/caratulas/caifanes-el-silencio.svg",
           "discogs": null
         },
@@ -282,6 +293,7 @@
           "titulo": "Re",
           "anio": 1994,
           "sello": "WEA",
+          "prestadoPor": null,
           "caratula": "https://tornamesa.bujiaprojectmusic.com/caratulas/cafe-tacvba-re.svg",
           "discogs": null
         },
