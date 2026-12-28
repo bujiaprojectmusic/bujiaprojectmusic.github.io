@@ -213,7 +213,7 @@ export const taller = {
       tagMas: 'en la consola del taller',
       pregunta: '¿Quieres escucharlo?',
       // El botón lleva a «Dónde estamos» (dirección, horario y mapa).
-      llegar: 'Llégale al taller',
+      llegar: 'Cáele al taller',
       llegarHref: '/nosotros#ubicacion-title',
     },
     // Página /escucha: la próxima y la anterior como en la home, y debajo
