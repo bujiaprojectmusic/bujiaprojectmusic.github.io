@@ -86,7 +86,9 @@ test('el canal en vivo lo enciende con portada, artista y álbum (sin lado) y lo
   await espera(page, () => !document.querySelector('[data-cinturon]').hidden, 'se enciende');
   assert.equal(await cinturon.locator('[data-c="artista"]').textContent(), 'Black Sabbath');
   assert.equal(await cinturon.locator('[data-c="album"]').textContent(), 'Paranoid');
-  assert.equal(await cinturon.locator('[data-c="hora"]').textContent(), '4:00 p.m.');
+  assert.match(await cinturon.textContent(), /en la consola del taller/);
+  assert.equal(await cinturon.locator('a.cinturon__llegar').getAttribute('href'), '/nosotros#ubicacion-title');
+  assert.equal(await cinturon.locator('svg.cinturon__consola').count(), 1, 'la consola');
   assert.equal(await cinturon.locator('img').getAttribute('src'), PARANOID.disco.caratula);
   assert.equal(await cinturon.locator('[data-c="inicial"]').isHidden(), true);
   assert.equal(await cinturon.textContent().then((t) => /lado/i.test(t)), false, 'sin lados');

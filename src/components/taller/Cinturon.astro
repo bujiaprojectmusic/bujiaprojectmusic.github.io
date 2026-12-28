@@ -1,7 +1,8 @@
 ---
 // El cinturón «Reproduciendo ahora»: una franja debajo del header, en todas
 // las páginas, mientras en el taller haya un disco puesto. Portada, artista
-// y álbum, sin lados. Lo enciende y lo apaga tornamesa: la página abre el
+// y álbum, sin lados, con la consola del taller girando y una invitación
+// a llegar al taller. Lo enciende y lo apaga tornamesa: la página abre el
 // canal en vivo (/eventos, Server-Sent Events) y pinta `ahora` en cuanto
 // llega; si el canal no se puede (red, proxy, navegador viejo), relee
 // ahora.json cada 15 segundos. Cuando tornamesa lo quita (a mano o al
@@ -17,30 +18,48 @@ const { cinturon } = taller.escucha;
 
 <div class="cinturon scheme-tornamesa" data-cinturon={EVENTOS_URL} data-ahora={AHORA_URL} role="status" aria-live="polite" hidden>
   <div class="cinturon__in">
-    <span class="cinturon__tag">{cinturon.tag}<span class="cinturon__tag-mas"> {cinturon.tagMas}</span></span>
+    <!-- La consola del taller: una tornamesa calcomanía que gira mientras suena. -->
+    <svg class="cinturon__consola" viewBox="0 0 76 56" aria-hidden="true" focusable="false">
+      <path d="M4 12 L72 4 L74 46 L6 52 Z" fill="#ff2d8a" stroke="#111" stroke-width="2.2" stroke-linejoin="round" />
+      <g class="cinturon__plato">
+        <circle cx="26" cy="30" r="18" fill="#2ee6ff" stroke="#111" stroke-width="2.2" />
+        <circle cx="26" cy="30" r="13" fill="none" stroke="#111" stroke-width="1" stroke-dasharray="3 2" />
+        <circle cx="26" cy="30" r="9" fill="none" stroke="#111" stroke-width="1" stroke-dasharray="2 2" />
+        <circle cx="26" cy="30" r="6" fill="#ffd21f" stroke="#111" stroke-width="2" />
+        <circle cx="26" cy="30" r="1.4" fill="#111" />
+      </g>
+      <g class="cinturon__brazo">
+        <circle cx="58" cy="13" r="4.5" fill="#ffd21f" stroke="#111" stroke-width="2.2" />
+        <path d="M58 13 L46 34" stroke="#111" stroke-width="5" stroke-linecap="round" />
+        <path d="M58 13 L46 34" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" />
+        <rect x="41" y="31" width="9" height="6" rx="1" transform="rotate(-62 45.5 34)" fill="#111" />
+      </g>
+      <path class="cinturon__rayo" d="M62 30 L57 40 L62 39 L58 50 L68 36 L62 37 Z" fill="var(--accent)" stroke="#111" stroke-width="1.6" stroke-linejoin="round" />
+      <path class="cinturon__rayo cinturon__rayo--2" d="M10 6 L8 14 L12 13 L9 20 L16 10 L12 11 Z" fill="#ffd21f" stroke="#111" stroke-width="1.4" stroke-linejoin="round" />
+    </svg>
+    <span class="cinturon__tag">{cinturon.tag}<small class="cinturon__tag-mas">{cinturon.tagMas}</small></span>
     <span class="cinturon__img">
-      <img data-c="caratula" alt="" width="44" height="44" decoding="async" />
+      <img data-c="caratula" alt="" width="48" height="48" decoding="async" />
       <span class="cinturon__sin" data-c="inicial" aria-hidden="true"></span>
     </span>
     <span class="cinturon__txt">
       <span class="cinturon__artista" data-c="artista"></span>
       <span class="cinturon__album" data-c="album"></span>
     </span>
-    <span class="cinturon__desde"><span>{cinturon.desde}</span> <span data-c="hora"></span></span>
+    <span class="cinturon__ven">
+      <span class="cinturon__pregunta">{cinturon.pregunta}</span>
+      <a class="cinturon__llegar" href={cinturon.llegarHref}>{cinturon.llegar}</a>
+    </span>
   </div>
 </div>
 
 <script>
-  type Ahora = { disco?: { artista?: string; titulo?: string; caratula?: string | null }; inicio?: string } | null;
+  type Ahora = { disco?: { artista?: string; titulo?: string; caratula?: string | null } } | null;
   const caja = document.querySelector<HTMLElement>('[data-cinturon]');
   if (caja?.dataset.cinturon && caja.dataset.ahora) {
     const host = new URL(caja.dataset.ahora).hostname;
     const texto = (v: unknown) => (typeof v === 'string' ? v : '');
     const el = (n: string) => caja.querySelector<HTMLElement>(`[data-c="${n}"]`)!;
-    const hora12 = (h: string) => {
-      const [H, M] = h.split(':').map(Number);
-      return `${H % 12 || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a.m.' : 'p.m.'}`;
-    };
     let ultimo = '';
     const pintar = (a: Ahora) => {
       const hay = !!(a && typeof a === 'object' && a.disco && typeof a.disco === 'object');
@@ -59,9 +78,6 @@ const { cinturon } = taller.escucha;
       el('inicial').textContent = texto(a!.disco!.artista).charAt(0).toUpperCase();
       el('artista').textContent = texto(a!.disco!.artista);
       el('album').textContent = texto(a!.disco!.titulo);
-      const h = texto(a!.inicio);
-      el('hora').textContent = /^\d\d:\d\d$/.test(h) ? hora12(h) : '';
-      el('hora').parentElement!.hidden = !/^\d\d:\d\d$/.test(h);
     };
     const recibir = (d: unknown) => {
       const o = d && typeof d === 'object' ? (d as { ahora?: Ahora }) : null;
@@ -112,49 +128,90 @@ const { cinturon } = taller.escucha;
   .cinturon__in {
     max-width: 1440px;
     margin: 0 auto;
-    padding: 0.55rem 24px;
+    padding: 0.5rem 24px;
     display: flex;
     align-items: center;
-    gap: 0.9rem;
+    gap: 1rem;
+  }
+  /* La consola: calcomanía ladeada; el plato gira, el brazo tiembla, los rayos parpadean. */
+  .cinturon__consola {
+    flex: none;
+    width: 76px;
+    height: 56px;
+    overflow: visible;
+    transform: rotate(-5deg);
+  }
+  .cinturon__plato {
+    transform-origin: 26px 30px;
+    animation: cinturon-gira 1.6s linear infinite;
+  }
+  .cinturon__brazo {
+    transform-origin: 58px 13px;
+    animation: cinturon-brazo 1.2s ease-in-out infinite alternate;
+  }
+  .cinturon__rayo {
+    animation: cinturon-parpadea 0.5s steps(1) infinite;
+  }
+  .cinturon__rayo--2 {
+    animation-delay: 0.25s;
+  }
+  @keyframes cinturon-gira {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes cinturon-brazo {
+    from {
+      transform: rotate(-3deg);
+    }
+    to {
+      transform: rotate(3deg);
+    }
+  }
+  @keyframes cinturon-parpadea {
+    0%,
+    45% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cinturon__plato,
+    .cinturon__brazo,
+    .cinturon__rayo {
+      animation: none;
+    }
   }
   .cinturon__tag {
     display: flex;
-    align-items: center;
-    gap: 0.45em;
+    flex-direction: column;
+    line-height: 1.1;
     font-family: var(--font-head);
     font-weight: 700;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: #111;
     background: var(--accent);
-    padding: 0.2em 0.6em;
+    padding: 0.35em 0.7em;
     border-radius: 3px;
     white-space: nowrap;
   }
-  .cinturon__tag::before {
-    content: '';
-    width: 0.5em;
-    height: 0.5em;
-    border-radius: 50%;
-    background: #111;
-    animation: cinturon-late 1.2s infinite;
-  }
-  @keyframes cinturon-late {
-    50% {
-      opacity: 0.25;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .cinturon__tag::before {
-      animation: none;
-    }
+  .cinturon__tag-mas {
+    font-weight: 400;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: none;
+    opacity: 0.85;
   }
   .cinturon__img {
     position: relative;
     flex: none;
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     border: 2px solid var(--ink);
     border-radius: 3px;
     background: rgba(255, 255, 255, 0.08);
@@ -168,8 +225,7 @@ const { cinturon } = taller.escucha;
     object-fit: cover;
   }
   .cinturon__img img[hidden],
-  .cinturon__sin[hidden],
-  .cinturon__desde[hidden] {
+  .cinturon__sin[hidden] {
     display: none;
   }
   .cinturon__sin {
@@ -199,31 +255,71 @@ const { cinturon } = taller.escucha;
   }
   .cinturon__album {
     font-family: 'Anton', var(--font-head);
-    font-size: 1.25rem;
+    font-size: 1.3rem;
     text-transform: uppercase;
     letter-spacing: 0.02em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .cinturon__desde {
+  .cinturon__ven {
     margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    white-space: nowrap;
+  }
+  .cinturon__pregunta {
     font-family: var(--font-head);
     font-size: 0.75rem;
-    opacity: 0.75;
-    white-space: nowrap;
+    opacity: 0.8;
+  }
+  .cinturon__llegar {
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 2px solid var(--accent);
+    padding: 0.35em 0.8em;
+    border-radius: 3px;
+    text-decoration: none;
+  }
+  .cinturon__llegar::after {
+    content: ' →';
+  }
+  .cinturon__llegar:hover,
+  .cinturon__llegar:focus-visible {
+    background: var(--accent);
+    color: #111;
   }
   @media (max-width: 560px) {
     .cinturon__in {
       gap: 0.6rem;
-      padding: 0.5rem 14px;
+      padding: 0.5rem 12px;
+      flex-wrap: wrap;
     }
-    .cinturon__desde,
-    .cinturon__tag-mas {
+    .cinturon__consola {
+      width: 58px;
+      height: 43px;
+    }
+    /* Tres filas: consola y etiqueta; portada y disco; el botón. */
+    .cinturon__tag {
+      flex: 1 0 calc(100% - 58px - 0.6rem);
+    }
+    .cinturon__pregunta {
       display: none;
     }
     .cinturon__album {
       font-size: 1.05rem;
+    }
+    .cinturon__ven {
+      margin-left: 0;
+      width: 100%;
+    }
+    .cinturon__llegar {
+      font-size: 0.68rem;
     }
   }
 </style>
