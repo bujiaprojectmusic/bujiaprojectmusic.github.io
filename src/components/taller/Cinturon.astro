@@ -37,7 +37,10 @@ const { cinturon } = taller.escucha;
       <path class="cinturon__rayo" d="M62 30 L57 40 L62 39 L58 50 L68 36 L62 37 Z" fill="var(--accent)" stroke="#111" stroke-width="1.6" stroke-linejoin="round" />
       <path class="cinturon__rayo cinturon__rayo--2" d="M10 6 L8 14 L12 13 L9 20 L16 10 L12 11 Z" fill="#ffd21f" stroke="#111" stroke-width="1.4" stroke-linejoin="round" />
     </svg>
-    <span class="cinturon__tag">{cinturon.tag}<small class="cinturon__tag-mas">{cinturon.tagMas}</small></span>
+    <span class="cinturon__tag" data-tag-vinilo={cinturon.tag} data-tag-spotify={cinturon.spotifyTag}>
+      <span data-c="tag">{cinturon.tag}</span>
+      <small class="cinturon__tag-mas" data-c="tag-mas" data-vinilo={cinturon.tagMas} data-spotify={cinturon.spotifyTagMas}>{cinturon.tagMas}</small>
+    </span>
     <span class="cinturon__img">
       <img data-c="caratula" alt="" width="48" height="48" decoding="async" />
       <span class="cinturon__sin" data-c="inicial" aria-hidden="true"></span>
@@ -45,6 +48,7 @@ const { cinturon } = taller.escucha;
     <span class="cinturon__txt">
       <span class="cinturon__artista" data-c="artista"></span>
       <span class="cinturon__album" data-c="album"></span>
+      <span class="cinturon__pista" data-c="pista" hidden></span>
     </span>
     <span class="cinturon__ven">
       <span class="cinturon__pregunta">{cinturon.pregunta}</span>
@@ -54,7 +58,7 @@ const { cinturon } = taller.escucha;
 </div>
 
 <script>
-  type Ahora = { disco?: { artista?: string; titulo?: string; caratula?: string | null } } | null;
+  type Ahora = { fuente?: string; pista?: string | null; disco?: { artista?: string; titulo?: string; anio?: number | null; caratula?: string | null } } | null;
   const caja = document.querySelector<HTMLElement>('[data-cinturon]');
   if (caja?.dataset.cinturon && caja.dataset.ahora) {
     const host = new URL(caja.dataset.ahora).hostname;
@@ -77,7 +81,19 @@ const { cinturon } = taller.escucha;
       el('inicial').hidden = liga;
       el('inicial').textContent = texto(a!.disco!.artista).charAt(0).toUpperCase();
       el('artista').textContent = texto(a!.disco!.artista);
-      el('album').textContent = texto(a!.disco!.titulo);
+      // Spotify (el interruptor de tornamesa): la etiqueta cambia, la canción
+      // va grande y el álbum chico debajo; sin «Cáele al taller», porque
+      // igual se oye fuera del taller. El vinilo manda, tornamesa lo decide.
+      const spotify = a!.fuente === 'spotify' && !!texto(a!.pista);
+      caja.classList.toggle('cinturon--spotify', spotify);
+      const tag = el('tag'),
+        mas = el('tag-mas');
+      tag.textContent = spotify ? tag.parentElement!.dataset.tagSpotify ?? '' : tag.parentElement!.dataset.tagVinilo ?? '';
+      mas.textContent = spotify ? mas.dataset.spotify ?? '' : mas.dataset.vinilo ?? '';
+      el('album').textContent = spotify ? texto(a!.pista) : texto(a!.disco!.titulo);
+      const anio = typeof a!.disco!.anio === 'number' ? ` · ${a!.disco!.anio}` : '';
+      el('pista').textContent = spotify ? `${texto(a!.disco!.titulo)}${anio}` : '';
+      el('pista').hidden = !spotify;
     };
     const recibir = (d: unknown) => {
       const o = d && typeof d === 'object' ? (d as { ahora?: Ahora }) : null;
@@ -261,6 +277,17 @@ const { cinturon } = taller.escucha;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .cinturon__pista {
+    font-family: var(--font-head);
+    font-size: 0.72rem;
+    opacity: 0.7;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cinturon--spotify .cinturon__ven {
+    display: none;
   }
   .cinturon__ven {
     margin-left: auto;
