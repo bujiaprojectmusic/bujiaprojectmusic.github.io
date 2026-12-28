@@ -1,0 +1,703 @@
+---
+// Sección «Sesión de escucha» de la home (clave 'escucha' en homeSections):
+// la próxima tarde de vinilos del taller —fecha, horario, y el programa lado
+// por lado con carátula y a qué hora empieza y termina cada uno— y la
+// anterior. Si la sesión está en curso, arriba va «Sonando ahora» con el
+// disco que toca: manda `reproduccion` (lo que apretaron en tornamesa:
+// reproducir, siguiente lado, pausa) y, si nadie apretó nada, el reloj del
+// visitante contra las horas del JSON. El día de la sesión vuelve a leer el
+// JSON cada medio minuto, así lo que pasa en el taller se ve aquí sin
+// recargar. (El disco suelto «puse tal vinilo» no va aquí: es el cinturón
+// Cinturon.astro, en todas las páginas.) Los datos NO se compilan: salen de tornamesa (servicio aparte; contrato escucha.json v1,
+// dirección en scripts/escucha/escucha.mjs) y se leen desde el NAVEGADOR al
+// cargar, así que publicar una sesión allá se ve aquí al momento, sin deploy.
+//
+// El HTML trae el esqueleto con `hidden`; el script lo llena y lo enseña sólo
+// si hay una sesión por venir (o una pasada, si taller.escucha.home.
+// conSoloAnterior). Sin JavaScript, sin red o sin sesión publicada la
+// sección no existe. Todo lo que llega del JSON entra como TEXTO
+// (textContent) y las ligas y carátulas sólo se aceptan si son https del
+// mismo servidor que escucha.json. Textos y color: taller.escucha en site.ts.
+import { taller } from '../../config/site';
+import { datosDelTaller } from '../../lib/taller';
+import { withBase } from '../../utils/withBase';
+import StickerTitle from './StickerTitle.astro';
+import { ESCUCHA_URL } from '../../../scripts/escucha/escucha.mjs';
+
+interface Props {
+  /** false en /escucha, que ya es la página de todas las sesiones. */
+  ligaATodas?: boolean;
+}
+const { ligaATodas = true } = Astro.props;
+const { escucha } = taller;
+const { whatsapp } = await datosDelTaller();
+---
+
+<section
+  class={`escucha-section scheme-${escucha.colorScheme}`}
+  data-escucha={ESCUCHA_URL}
+  data-whatsapp={whatsapp.url}
+  data-solo-anterior={escucha.home.conSoloAnterior ? '1' : undefined}
+  aria-labelledby="escucha-titulo"
+  hidden
+>
+  <div class="container-wide">
+    <header class="escucha-section__head">
+      <p class="escucha-section__tag">{escucha.tag}</p>
+      <h2 id="escucha-titulo" class="escucha-section__h2"><StickerTitle text={escucha.title} /></h2>
+      <p class="escucha-section__subtitle">{escucha.subtitle}</p>
+    </header>
+
+    <article class="escucha-prox" data-e-sesion="proxima" hidden>
+      <p class="escucha-prox__cuando">
+        <span data-e="cuando"></span>
+        <span class="escucha-prox__encurso" data-e="encurso" hidden>En curso</span>
+      </p>
+      <h3 class="escucha-prox__titulo" data-e="titulo"></h3>
+      <p class="escucha-prox__fecha"><span data-e="fecha"></span> · <span data-e="horario"></span></p>
+      <p class="escucha-prox__nota" data-e="nota" hidden></p>
+
+      {/* Qué suena en este momento: sólo mientras la sesión está en curso. */}
+      <div class="escucha-ahora" data-e="ahora" hidden aria-live="polite">
+        <p class="escucha-ahora__label" data-a="label"></p>
+        <div class="escucha-ahora__cuerpo">
+          <span class="escucha-ahora__img">
+            <img data-a="caratula" alt="" decoding="async" />
+            <span class="escucha-ahora__sin" data-a="inicial" aria-hidden="true"></span>
+          </span>
+          <div class="escucha-ahora__texto">
+            <p class="escucha-ahora__artista" data-a="artista"></p>
+            <p class="escucha-ahora__titulo" data-a="titulo"></p>
+            <p class="escucha-ahora__lado"><span data-a="lado"></span> · <span data-a="horas"></span></p>
+            <p class="escucha-ahora__sigue" data-a="sigue" hidden></p>
+          </div>
+        </div>
+      </div>
+
+      <ol class="escucha-programa" data-e="programa" aria-label="Programa de la sesión"></ol>
+      <p class="escucha-prox__datos">
+        <span data-e="duracion"></span>
+        <span data-e="cupo" hidden></span>
+      </p>
+      <div class="escucha-prox__acciones">
+        <a class="escucha-btn" data-e="whatsapp" target="_blank" rel="noopener" hidden>{escucha.avisar}</a>
+        <a class="escucha-link" data-e="ics" hidden>{escucha.calendario}</a>
+      </div>
+    </article>
+
+    <aside class="escucha-ant" data-e-sesion="anterior" hidden>
+      <p class="escucha-ant__label">{escucha.anteriorLabel}</p>
+      <p class="escucha-ant__fecha"><span data-e="fecha"></span><span data-e="titulo-sep" hidden> · </span><span data-e="titulo"></span></p>
+      <ol class="escucha-programa escucha-programa--chica" data-e="programa" aria-label="Programa de la sesión anterior"></ol>
+    </aside>
+
+    {ligaATodas && (
+      <p class="escucha-section__todas">
+        <a href={withBase('/escucha')} class="escucha-link">{escucha.verTodas}</a>
+      </p>
+    )}
+  </div>
+
+  {/* Molde de una pieza del programa: un lado de un disco. */}
+  <template id="escucha-pieza">
+    <li class="escucha-pieza">
+      <span class="escucha-pieza__img">
+        <img data-p="caratula" alt="" loading="lazy" decoding="async" />
+        <span class="escucha-pieza__sin" data-p="inicial" aria-hidden="true"></span>
+        <span class="escucha-pieza__lado" data-p="lado"></span>
+      </span>
+      <span class="escucha-pieza__artista" data-p="artista"></span>
+      <span class="escucha-pieza__titulo" data-p="titulo"></span>
+      <span class="escucha-pieza__horas" data-p="horas"></span>
+    </li>
+  </template>
+</section>
+
+<script>
+  type Disco = { id: number; artista: string; titulo: string; caratula: string | null };
+  type Pieza = { orden: number; disco: Disco; lado: string; minutos: number | null; aproximado: boolean; inicio?: string; fin?: string; inicioIso?: string; finIso?: string };
+  type Reproduccion = { estado: 'en_curso' | 'pausada' | 'terminada'; ladoOrden: number };
+  type Sesion = {
+    slug: string; titulo: string | null; nota: string | null; fecha: string; fechaTexto: string;
+    inicio: string; fin: string; inicioIso?: string; finIso?: string; cupo: number | null; enCurso: boolean;
+    reproduccion?: Reproduccion | null;
+    minutos: number; aproximado: boolean; discos: number; programa: Pieza[]; url: string; ics: string;
+  };
+
+  const sec = document.querySelector<HTMLElement>('[data-escucha]');
+  if (sec?.dataset.escucha) {
+    const url = sec.dataset.escucha;
+    const host = new URL(url).hostname;
+    const esLiga = (u: unknown): u is string => typeof u === 'string' && /^https:\/\//.test(u) && new URL(u).hostname === host;
+    const texto = (v: unknown) => (typeof v === 'string' ? v : '');
+    const ms = (iso: unknown) => (typeof iso === 'string' ? Date.parse(iso) : NaN);
+    const molde = sec.querySelector<HTMLTemplateElement>('#escucha-pieza')!;
+    const cajaProx = sec.querySelector<HTMLElement>('[data-e-sesion="proxima"]')!;
+    const cajaAnt = sec.querySelector<HTMLElement>('[data-e-sesion="anterior"]')!;
+
+    const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const faltan = (fecha: string) => Math.round((Date.parse(`${fecha}T00:00:00Z`) - Date.parse(`${ymd(new Date())}T00:00:00Z`)) / 864e5);
+    const cuando = (n: number) => (n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n > 1 && n < 7 ? `En ${n} días` : n < 14 ? 'La semana que viene' : 'Próximamente');
+    const hora12 = (h: string, sufijo = true) => {
+      const [H, M] = h.split(':').map(Number);
+      return `${H % 12 || 12}:${String(M).padStart(2, '0')}${sufijo ? ` ${H < 12 ? 'a.m.' : 'p.m.'}` : ''}`;
+    };
+    /** «5:00 – 5:15 p.m.» (el a.m./p.m. una sola vez si es el mismo). */
+    const rango = (a: string, b: string) => `${hora12(a, a.slice(0, 2) < '12' !== b.slice(0, 2) < '12')} – ${hora12(b)}`;
+    const duracion = (m: number, aprox: boolean) => {
+      const r = Math.round(m);
+      return (aprox ? '≈ ' : '') + (r >= 60 ? `${Math.floor(r / 60)} h${r % 60 ? ` ${r % 60} min` : ''}` : `${r} min`);
+    };
+    const conHoras = (p: Pieza) => /^\d\d:\d\d$/.test(texto(p.inicio)) && /^\d\d:\d\d$/.test(texto(p.fin));
+
+    const ponCaratula = (img: HTMLImageElement, inicial: HTMLElement, d: Disco | undefined) => {
+      if (esLiga(d?.caratula)) {
+        img.src = d!.caratula!;
+        img.alt = `Portada de ${texto(d!.titulo)}`;
+        img.hidden = false;
+        inicial.hidden = true;
+      } else {
+        img.removeAttribute('src');
+        img.hidden = true;
+        inicial.textContent = texto(d?.artista).charAt(0).toUpperCase();
+        inicial.hidden = false;
+      }
+    };
+
+    const pintarPrograma = (ol: HTMLElement, programa: Pieza[]) => {
+      ol.replaceChildren();
+      for (const p of programa) {
+        const li = molde.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        const pieza = (n: string) => li.querySelector<HTMLElement>(`[data-p="${n}"]`)!;
+        ponCaratula(pieza('caratula') as HTMLImageElement, pieza('inicial'), p.disco);
+        pieza('lado').textContent = texto(p.lado);
+        pieza('artista').textContent = texto(p.disco?.artista);
+        pieza('titulo').textContent = texto(p.disco?.titulo);
+        pieza('horas').textContent = conHoras(p) ? rango(p.inicio!, p.fin!) : typeof p.minutos === 'number' ? duracion(p.minutos, p.aproximado === true) : '';
+        ol.append(li);
+      }
+    };
+
+    /**
+     * «Sonando ahora». Con `reproduccion` (apretaron Reproducir en tornamesa)
+     * manda ella: el lado es `ladoOrden`, y el estado dice en curso o en pausa.
+     * Sin ella, el lado cuyo horario incluye este instante; entre lados, el
+     * cambio de disco.
+     */
+    const marcarAhora = (s: Sesion) => {
+      const ahora = Date.now();
+      const caja = cajaProx.querySelector<HTMLElement>('[data-e="ahora"]')!;
+      const a = (n: string) => caja.querySelector<HTMLElement>(`[data-a="${n}"]`)!;
+      const programa = Array.isArray(s.programa) ? s.programa.filter(conHoras) : [];
+      const rep = s.reproduccion && typeof s.reproduccion === 'object' && /^(en_curso|pausada|terminada)$/.test(String(s.reproduccion.estado)) ? s.reproduccion : null;
+      const ini = ms(s.inicioIso);
+      const fin = ms(s.finIso);
+      const enCurso = rep ? rep.estado !== 'terminada' : Number.isNaN(ini) || Number.isNaN(fin) ? s.enCurso === true : ini <= ahora && ahora < fin;
+      const badge = cajaProx.querySelector<HTMLElement>('[data-e="encurso"]')!;
+      badge.hidden = !enCurso;
+      badge.textContent = rep ? (rep.estado === 'pausada' ? 'En pausa' : 'Reproducción en curso') : 'En curso';
+      cajaProx.querySelector<HTMLElement>('[data-e="cuando"]')!.textContent = enCurso ? '' : cuando(faltan(s.fecha));
+      const lis = cajaProx.querySelectorAll<HTMLElement>('[data-e="programa"] > li');
+      let suena = -1;
+      let sigue = -1;
+      programa.forEach((p, i) => {
+        let sonando: boolean;
+        let sono: boolean;
+        if (rep) {
+          sonando = enCurso && p.orden === rep.ladoOrden;
+          sono = rep.estado === 'terminada' || p.orden < rep.ladoOrden;
+          if (sigue < 0 && p.orden > rep.ladoOrden) sigue = i;
+        } else {
+          const pi = ms(p.inicioIso);
+          const pf = ms(p.finIso);
+          sonando = pi <= ahora && ahora < pf;
+          sono = pf <= ahora;
+          if (sigue < 0 && pi > ahora) sigue = i;
+        }
+        if (sonando) suena = i;
+        lis[i]?.classList.toggle('escucha-pieza--sonando', sonando);
+        lis[i]?.classList.toggle('escucha-pieza--sono', sono);
+      });
+      const actual = suena >= 0 ? programa[suena] : enCurso && !rep && sigue >= 0 ? programa[sigue] : null;
+      caja.hidden = !enCurso || !actual;
+      caja.classList.toggle('escucha-ahora--pausa', rep?.estado === 'pausada');
+      if (!actual) return;
+      a('label').textContent = rep ? (rep.estado === 'pausada' ? 'En pausa' : 'Sonando ahora') : suena >= 0 ? 'Sonando ahora' : 'Cambio de disco · sigue';
+      ponCaratula(a('caratula') as HTMLImageElement, a('inicial'), actual.disco);
+      a('artista').textContent = texto(actual.disco?.artista);
+      a('titulo').textContent = texto(actual.disco?.titulo);
+      a('lado').textContent = `Lado ${texto(actual.lado)}`;
+      a('horas').textContent = rango(actual.inicio!, actual.fin!);
+      const prox = suena >= 0 && sigue >= 0 ? programa[sigue] : null;
+      a('sigue').textContent = prox ? `Sigue: ${texto(prox.disco?.artista)} – ${texto(prox.disco?.titulo)}, lado ${texto(prox.lado)}, a las ${hora12(prox.inicio!)}` : '';
+      a('sigue').hidden = !prox;
+    };
+
+    const pintar = (caja: HTMLElement, s: Sesion | null) => {
+      caja.hidden = !s;
+      if (!s) return;
+      const el = (n: string) => caja.querySelector<HTMLElement>(`[data-e="${n}"]`);
+      const pon = (n: string, v: string) => {
+        const e = el(n);
+        if (e) {
+          e.textContent = v;
+          e.hidden = !v;
+        }
+      };
+      pon('fecha', texto(s.fechaTexto));
+      pon('titulo', texto(s.titulo));
+      const sep = el('titulo-sep');
+      if (sep) sep.hidden = !s.titulo;
+      pon('horario', rango(texto(s.inicio), texto(s.fin)));
+      pon('nota', texto(s.nota));
+      const programa = Array.isArray(s.programa) ? s.programa : [];
+      const lados = programa.length;
+      pon('duracion', lados ? `${duracion(Number(s.minutos) || 0, s.aproximado === true)} · ${s.discos} disco${s.discos === 1 ? '' : 's'} · ${lados} lado${lados === 1 ? '' : 's'}` : '');
+      pon('cupo', typeof s.cupo === 'number' ? `Cupo para ${s.cupo} personas` : '');
+      const ol = el('programa');
+      if (ol) pintarPrograma(ol, programa);
+
+      // «Aviso que voy»: WhatsApp del taller con el mensaje ya escrito. Si el
+      // número es una liga wa.me/message/… (sin número) va sin texto.
+      const wa = el('whatsapp') as HTMLAnchorElement | null;
+      const base = sec.dataset.whatsapp ?? '';
+      if (wa && /^https:\/\/wa\.me\//.test(base)) {
+        const msj = `Hola, voy a la sesión de escucha del ${s.fechaTexto}${s.titulo ? ` (${s.titulo})` : ''}.${esLiga(s.url) ? ` ${s.url}` : ''}`;
+        wa.href = /^https:\/\/wa\.me\/\d+$/.test(base) ? `${base}?text=${encodeURIComponent(msj)}` : base;
+        wa.hidden = false;
+      }
+      const ics = el('ics') as HTMLAnchorElement | null;
+      if (ics && esLiga(s.ics)) {
+        ics.href = s.ics;
+        ics.hidden = false;
+      }
+    };
+
+    let reloj: number | undefined;
+    let ultimo = '';
+    const cargar = () =>
+      fetch(url, { headers: { accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { version?: number; proxima?: Sesion | null; anterior?: Sesion | null } | null) => {
+          if (!d || d.version !== 1) return;
+          const proxima = d.proxima ?? null;
+          const anterior = d.anterior ?? null;
+          clearInterval(reloj);
+          if (!proxima && !(anterior && sec.dataset.soloAnterior)) {
+            sec.hidden = true;
+            return;
+          }
+          // Sólo se vuelve a pintar si cambió algo (si no, parpadearían las carátulas).
+          const huella = JSON.stringify([proxima, anterior]);
+          if (huella !== ultimo) {
+            ultimo = huella;
+            pintar(cajaProx, proxima);
+            pintar(cajaAnt, anterior);
+          }
+          if (proxima) {
+            marcarAhora(proxima);
+            // El día de la sesión (o mientras se reproduce) se vuelve a leer el JSON
+            // cada medio minuto: lo que aprietan en el taller se ve aquí sin recargar.
+            if (faltan(proxima.fecha) <= 0 || proxima.reproduccion) reloj = window.setInterval(cargar, 30_000);
+          }
+          sec.hidden = false;
+        })
+        .catch(() => {});
+    cargar();
+  }
+</script>
+
+<style>
+  /* Negro de funda, tinta clara y acento ácido (scheme-tornamesa). Lo que va
+     SOBRE el acento siempre lleva tinta oscura, sea cual sea el esquema. */
+  .escucha-section {
+    --sobre-acento: #111;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 3rem 0;
+    background-image: repeating-linear-gradient(135deg, transparent 0 14px, rgba(255, 255, 255, 0.025) 14px 16px);
+  }
+  .escucha-section[hidden] {
+    display: none;
+  }
+  .escucha-section__head {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  .escucha-section__tag {
+    margin: 0 0 0.4rem;
+    font-family: var(--font-head);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .escucha-section__h2 {
+    margin: 0;
+    line-height: 1;
+  }
+  .escucha-section__h2 :global(.taller-sticker-title) {
+    color: var(--sobre-acento);
+  }
+  .escucha-section__subtitle {
+    font-family: var(--font-head);
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin: 0.9rem auto 0;
+    max-width: 36rem;
+    opacity: 0.85;
+  }
+
+  /* La próxima: una funda negra con borde claro y sombra ácida. */
+  .escucha-prox {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 1.4rem 1.4rem 1.6rem;
+    border: var(--border-w) solid var(--ink);
+    border-radius: var(--radius);
+    background: #1c1c1c;
+    box-shadow: 8px 8px 0 var(--accent);
+  }
+  .escucha-prox[hidden],
+  .escucha-ant[hidden],
+  .escucha-prox [hidden],
+  .escucha-ant [hidden] {
+    display: none;
+  }
+  .escucha-prox__cuando {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-family: var(--font-head);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.8rem;
+    color: var(--accent);
+  }
+  .escucha-prox__encurso {
+    background: var(--accent);
+    color: var(--sobre-acento);
+    padding: 0.15em 0.6em;
+    border-radius: 999px;
+    animation: escucha-latido 1.6s ease-in-out infinite;
+  }
+  @keyframes escucha-latido {
+    50% {
+      opacity: 0.55;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .escucha-prox__encurso {
+      animation: none;
+    }
+  }
+  .escucha-prox__titulo {
+    margin: 0.35rem 0 0;
+    font-family: 'Anton', var(--font-head);
+    font-weight: 400;
+    font-size: clamp(1.6rem, 5vw, 2.6rem);
+    line-height: 1.05;
+    text-transform: uppercase;
+  }
+  .escucha-prox__fecha {
+    margin: 0.5rem 0 0;
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .escucha-prox__nota {
+    margin: 0.8rem 0 0;
+    max-width: 44rem;
+    line-height: 1.5;
+    opacity: 0.9;
+  }
+  .escucha-prox__datos {
+    margin: 1rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.4rem;
+    font-family: var(--font-head);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .escucha-prox__acciones {
+    margin-top: 1.3rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem 1.4rem;
+  }
+  /* Mismo botón que PunkButton; a mano porque la liga se arma en el navegador. */
+  .escucha-btn {
+    display: inline-block;
+    text-decoration: none;
+    background: var(--accent);
+    color: var(--sobre-acento);
+    border: var(--border-w) solid var(--ink);
+    border-radius: 999px;
+    padding: 0.7em 1.8em;
+    font-family: var(--font-head);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.02em;
+  }
+  .escucha-link {
+    color: var(--ink);
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+
+  .escucha-section__todas {
+    text-align: center;
+    margin: 1.8rem 0 0;
+  }
+  .escucha-ahora--pausa .escucha-ahora__label::before {
+    animation: none;
+  }
+
+  /* «Sonando ahora»: carátula grande con marco ácido. */
+  .escucha-ahora {
+    margin: 1.2rem 0 0;
+    padding: 0.9rem 1rem 1rem;
+    border: 3px solid var(--accent);
+    border-radius: 8px;
+    background: rgba(212, 255, 47, 0.07);
+  }
+  .escucha-ahora__label {
+    margin: 0 0 0.6rem;
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .escucha-ahora__label::before {
+    content: '';
+    display: inline-block;
+    width: 0.6em;
+    height: 0.6em;
+    margin-right: 0.5em;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: escucha-latido 1.2s ease-in-out infinite;
+  }
+  .escucha-ahora__cuerpo {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+  .escucha-ahora__img {
+    position: relative;
+    flex: none;
+    width: clamp(96px, 28vw, 150px);
+    aspect-ratio: 1;
+    border: 3px solid var(--ink);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .escucha-ahora__img img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .escucha-ahora__sin,
+  .escucha-pieza__sin {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: 'Anton', var(--font-head);
+    font-size: 3rem;
+    opacity: 0.35;
+  }
+  .escucha-ahora__texto {
+    min-width: 0;
+  }
+  .escucha-ahora__texto p {
+    margin: 0;
+  }
+  .escucha-ahora__artista {
+    font-family: var(--font-head);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.85rem;
+  }
+  .escucha-ahora__titulo {
+    font-family: 'Anton', var(--font-head);
+    font-size: clamp(1.3rem, 4.5vw, 2rem);
+    line-height: 1.05;
+    text-transform: uppercase;
+  }
+  .escucha-ahora__lado {
+    margin-top: 0.3rem !important;
+    font-family: var(--font-head);
+    font-size: 0.85rem;
+  }
+  .escucha-ahora__sigue {
+    margin-top: 0.5rem !important;
+    font-size: 0.8rem;
+    opacity: 0.8;
+  }
+
+  /* El programa: carátulas en cuadrícula, cada una con su lado y su hora. */
+  .escucha-programa {
+    list-style: none;
+    margin: 1.4rem 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    gap: 1.1rem 0.9rem;
+    counter-reset: pieza;
+  }
+  .escucha-pieza {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    counter-increment: pieza;
+  }
+  .escucha-pieza__img {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    border: 3px solid var(--ink);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    margin-bottom: 0.4rem;
+    transition: box-shadow 0.15s ease;
+  }
+  .escucha-pieza__img::before {
+    /* El número de orden, arriba a la izquierda. */
+    content: counter(pieza);
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    background: var(--ink);
+    color: var(--sobre-acento);
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 0.7rem;
+    padding: 0.1em 0.5em;
+    border-bottom-right-radius: 4px;
+  }
+  .escucha-pieza__img img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .escucha-pieza__lado {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    background: var(--accent);
+    color: var(--sobre-acento);
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 0.75rem;
+    padding: 0.1em 0.55em;
+    border-top-left-radius: 4px;
+  }
+  .escucha-pieza__lado::before {
+    content: 'Lado ';
+    font-weight: 400;
+    font-size: 0.65rem;
+  }
+  .escucha-pieza__artista {
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .escucha-pieza__titulo {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.9;
+  }
+  .escucha-pieza__horas {
+    font-family: var(--font-head);
+    font-size: 0.72rem;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  /* El lado que suena, con marco ácido; los que ya sonaron, apagados. */
+  .escucha-pieza--sonando .escucha-pieza__img {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+  .escucha-pieza--sono {
+    opacity: 0.45;
+  }
+
+  /* La anterior: compacta, carátulas chicas en fila. */
+  .escucha-ant {
+    max-width: 60rem;
+    margin: 1.8rem auto 0;
+    padding-top: 1.2rem;
+    border-top: 2px dashed var(--ink);
+  }
+  .escucha-ant__label {
+    margin: 0;
+    font-family: var(--font-head);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    opacity: 0.7;
+  }
+  .escucha-ant__fecha {
+    margin: 0.25rem 0 0;
+    font-family: var(--font-head);
+    font-weight: 700;
+  }
+  .escucha-programa--chica {
+    margin-top: 0.8rem;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 0.7rem 0.6rem;
+  }
+  .escucha-programa--chica .escucha-pieza {
+    font-size: 0.7rem;
+    opacity: 0.8;
+  }
+  .escucha-programa--chica .escucha-pieza__horas {
+    display: none;
+  }
+
+  @media (max-width: 560px) {
+    .escucha-prox {
+      padding: 1.1rem 1rem 1.3rem;
+      box-shadow: 5px 5px 0 var(--accent);
+    }
+    .escucha-programa {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem 0.6rem;
+    }
+    .escucha-pieza__horas {
+      font-size: 0.62rem;
+    }
+    .escucha-programa--chica {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

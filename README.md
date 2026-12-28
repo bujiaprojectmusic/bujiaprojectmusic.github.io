@@ -332,6 +332,77 @@ pinta con su propio estilo en `/venta` y `/venta/<artículo>`.
 - **Pruebas:** `npm run test:content` (contrato, precios, WhatsApp, huella) y
   `npm run test:web` (vista previa para compartir y puesta al día, sobre `dist/`).
 
+## Sesiones de escucha: tornamesa (home y /escucha)
+
+Las tardes de vinilos del taller **no se escriben en este repo ni se
+compilan**. Viven en [tornamesa](https://github.com/richartl/tornamesa), un
+servicio aparte del sitio y de BujíaOps, y la home las enseña en la sección
+«Sesión de escucha» (clave `'escucha'` en `taller.homeSections`, debajo del
+hero).
+
+- **De dónde sale:** `https://tornamesa.staging.bujiops.app/escucha.json`
+  (contrato `escucha.json` v1: sólo lectura, sin llave; trae la próxima sesión
+  publicada —o la que está sonando— y la anterior, con el programa **por
+  lados**, duración, carátulas y ligas). La dirección vive en un solo lugar:
+  [`scripts/escucha/escucha.mjs`](scripts/escucha/escucha.mjs).
+- **Se lee en el navegador, no al compilar**
+  ([`EscuchaSection.astro`](src/components/taller/EscuchaSection.astro)): el
+  HTML trae el esqueleto oculto y el script lo llena al cargar. Publicar o
+  cambiar una sesión en tornamesa se ve aquí al momento, **sin deploy**. Sin
+  JavaScript, sin red, con otra versión del contrato o sin sesión por venir,
+  la sección no existe (`taller.escucha.home.conSoloAnterior` la deja salir
+  sólo con «la vez pasada»).
+- **Qué enseña:** «Hoy» / «Mañana» / «En N días» con el reloj del visitante,
+  fecha y horario, título y nota, las carátulas con su lado y **a qué hora
+  empieza y termina cada una**, la duración total (con `≈` si algún lado es
+  estimado), el cupo, «Aviso que voy» (WhatsApp del taller con el mensaje ya
+  escrito) y «Agregar al calendario» (`.ics` de tornamesa). Debajo, la sesión
+  anterior compacta.
+- **Sonando ahora:** mientras la sesión está en curso, arriba del programa va
+  el disco que toca en este momento (por el reloj del visitante y las horas
+  del JSON), con lo que sigue; entre lados, «Cambio de disco». El día de la
+  sesión se pone al día cada medio minuto sin recargar, y cada cinco vuelve a
+  leer el JSON por si cambió el programa.
+- **Lo que llega del JSON entra como texto**, y las carátulas y ligas sólo se
+  aceptan si son `https` del mismo servidor que `escucha.json`.
+- **Textos y color** de la sección: `taller.escucha` en
+  [`src/config/site.ts`](src/config/site.ts).
+- **Pruebas:** `npm run test:web` simula `escucha.json` con
+  [`tests/fixtures/escucha.json`](tests/fixtures/escucha.json) (copia de
+  `contrato/escucha.ejemplo.json` del repo tornamesa; si el contrato cambia,
+  se copia de nuevo) y revisa la sección sobre `dist/` con el reloj congelado.
+
+**Lo que de verdad suena manda.** `escucha.json` trae `ahora` (qué suena en el
+taller en este momento) y, por sesión, `reproduccion` (lo que apretaron en
+tornamesa: reproducir, siguiente lado, pausa, terminar). Con eso la sección
+de la home se porta como un widget:
+
+- Si hay `reproduccion`, el badge dice «Reproducción en curso» o «En pausa» y
+  «Sonando ahora» enseña el lado que dice tornamesa, no el que tocaría por el
+  reloj (el horario del programa ya viene recalculado desde las horas reales).
+- El día de la sesión, o mientras algo suena, la página vuelve a leer el JSON
+  cada medio minuto y sólo repinta si algo cambió. Nada de esto despliega el
+  sitio.
+
+**El cinturón «Reproduciendo ahora»** (`src/components/taller/Cinturon.astro`,
+en `TallerLayout`, o sea en todas las páginas): una franja debajo del header
+con portada, artista y álbum, sin lados, mientras en el taller haya un disco
+puesto («puse tal vinilo» desde tornamesa). La página abre el **canal en
+vivo** de tornamesa (`/eventos`, Server-Sent Events) y pinta `ahora` en
+cuanto llega; si el canal no se puede, relee `ahora.json` cada 15 s. Cuando
+tornamesa lo quita (a mano, o 10 minutos después de la duración del disco),
+el cinturón desaparece al momento. Sin nada puesto no existe. Pruebas:
+`tests/web/cinturon.test.mjs`.
+
+**`/escucha`** (`src/pages/escucha.astro`, en el menú como «Escucha») lleva
+arriba la misma sección que la home y abajo `EscuchaLista.astro`: todas las
+sesiones publicadas y canceladas de `sesiones.json`, cada una con su programa
+como lista (hora en que empieza cada lado, carátula, artista, disco, lado,
+minutos), estado («Próxima», «Hoy», «Reproducción en curso», «Ya sonó»,
+«Cancelada») y liga al calendario para las que vienen. Pruebas:
+`tests/web/escucha-pagina.test.mjs`.
+
+
 ## Servicios (desde BujíaOps)
 
 Los servicios del taller **tampoco se escriben en este repo**: ya no hay

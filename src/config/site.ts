@@ -34,8 +34,8 @@ export const taller = {
   // este array para cambiar el orden en la página sin tocar código —
   // sacá una clave para quitar esa sección de la home (sigue existiendo,
   // simplemente no se renderiza ahí). Claves válidas: 'hero' | 'about' |
-  // 'venta' | 'catalog' | 'journal'.
-  homeSections: ['hero', 'about', 'guitars', 'catalog', 'venta', 'journal'] as const,
+  // 'escucha' | 'venta' | 'catalog' | 'journal'.
+  homeSections: ['hero', 'escucha', 'about', 'guitars', 'catalog', 'venta', 'journal'] as const,
 
   // Colores de "chrome" del sitio: el fondo general detrás de todas las
   // secciones y el de las piezas fijas (header, barra de anuncios,
@@ -86,6 +86,7 @@ export const taller = {
     { label: 'Nosotros', href: '/nosotros' },
     { label: 'Servicios', href: '/servicios' },
     { label: 'En venta', href: '/venta' },
+    { label: 'Escucha', href: '/escucha' },
     { label: 'Blog', href: '/archive' },
     { label: 'Fanzine', href: '/fanzine' },
   ],
@@ -187,6 +188,40 @@ export const taller = {
     // Sección "En venta" de la home (clave 'venta' en homeSections): cuántos
     // artículos enseña antes del botón. Sin nada en venta no se pinta.
     home: { limit: 4, ctaLabel: 'Ver todo' },
+  },
+
+  // Sección «Sesión de escucha» de la home (clave 'escucha' en homeSections):
+  // la próxima tarde de vinilos del taller y la anterior. Las sesiones NO se
+  // escriben en este repo ni se compilan: viven en tornamesa (servicio
+  // aparte; la dirección está en scripts/escucha/escucha.mjs) y la sección
+  // las lee desde el navegador al cargar, así publicar allá se ve aquí al
+  // momento, sin deploy. Sin sesión publicada la sección no se pinta. Acá
+  // sólo van los textos y el color.
+  escucha: {
+    tag: 'Tornamesa',
+    title: 'Sesión de escucha',
+    subtitle: 'Vinilos en el taller, lado por lado. Entra quien quiera oír.',
+    // Lo que dice el botón que abre WhatsApp con el mensaje ya escrito.
+    avisar: 'Aviso que voy',
+    calendario: 'Agregar al calendario',
+    anteriorLabel: 'La vez pasada sonó',
+    verTodas: 'Ver todas las sesiones',
+    // El cinturón «Reproduciendo ahora» (Cinturon.astro), en todas las páginas,
+    // mientras en el taller haya un disco puesto (tornamesa avisa en vivo).
+    cinturon: { tag: 'Reproduciendo', tagMas: 'ahora', desde: 'en el taller desde las' },
+    // Página /escucha: la próxima y la anterior como en la home, y debajo
+    // todas las sesiones con su programa (hora, carátula, artista, disco).
+    pagina: {
+      description: 'Las tardes de vinilos del taller: qué suena, a qué hora, y las sesiones pasadas.',
+      listaTitle: 'Todas las sesiones',
+      vacia: 'Todavía no hay sesiones publicadas. La primera se anuncia aquí.',
+      error: 'No pudimos cargar las sesiones. Vuelve a intentar en un momento.',
+    },
+    // Esquema de color (ver colorSchemes acá abajo): negro con verde ácido.
+    colorScheme: 'tornamesa' as const,
+    // Si no hay sesión por venir pero sí una pasada, ¿se enseña la sección
+    // sólo con «la vez pasada»? false = sin próxima no se pinta nada.
+    home: { conSoloAnterior: false },
   },
 
   // Sección "Desde el taller" debajo del catálogo, con novedades/posts.
@@ -293,6 +328,14 @@ export const colorSchemes = {
     ink: '#111111',
     accent: '#e33b32',
     paper: '#f2c94c',
+  },
+
+  // Tornamesa: negro de funda con verde ácido de marcador. Para la
+  // sección «Sesión de escucha».
+  tornamesa: {
+    ink: '#f4f0e6',
+    accent: '#d4ff2f',
+    paper: '#141414',
   },
 
   // Cutting mat / mesa de trabajo.

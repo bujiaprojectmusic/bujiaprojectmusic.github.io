@@ -1,0 +1,313 @@
+{
+  "version": 1,
+  "generado": "2027-01-13T17:00:00.000Z",
+  "taller": {
+    "nombre": "Bujía Project Music",
+    "zona": "America/Mexico_City"
+  },
+  "ahora": null,
+  "proxima": {
+    "slug": "2027-01-16-punk-de-los-setenta-y-lo-que-vino-despues",
+    "titulo": "Punk de los setenta y lo que vino después",
+    "nota": "Tarde de escucha en el taller. Trae tu bebida; nosotros ponemos la tornamesa y el café. Cupo chico, avisa que vienes.",
+    "fecha": "2027-01-16",
+    "fechaTexto": "sábado 16 de enero",
+    "inicio": "17:00",
+    "fin": "20:00",
+    "zona": "America/Mexico_City",
+    "inicioIso": "2027-01-16T23:00:00.000Z",
+    "finIso": "2027-01-17T02:00:00.000Z",
+    "cupo": 8,
+    "estado": "publicada",
+    "enCurso": false,
+    "reproduccion": null,
+    "automatica": true,
+    "minutos": 119,
+    "aproximado": true,
+    "discos": 5,
+    "pausaMinutos": 2,
+    "terminaEstimado": "19:12",
+    "programa": [
+      {
+        "orden": 1,
+        "disco": {
+          "id": 1,
+          "artista": "Ramones",
+          "titulo": "Ramones",
+          "anio": 1976,
+          "sello": "Sire",
+          "prestadoPor": null,
+          "caratula": "https://tornamesa.staging.bujiops.app/caratulas/ramones-ramones.svg",
+          "discogs": null
+        },
+        "lado": "A",
+        "minutos": 14.7,
+        "aproximado": false,
+        "nota": null,
+        "inicio": "17:00",
+        "fin": "17:15",
+        "inicioIso": "2027-01-16T23:00:00.000Z",
+        "finIso": "2027-01-16T23:15:00.000Z"
+      },
+      {
+        "orden": 2,
+        "disco": {
+          "id": 7,
+          "artista": "Dead Kennedys",
+          "titulo": "Fresh Fruit For Rotting Vegetables",
+          "anio": 1980,
+          "sello": "Cherry Red",
+          "prestadoPor": null,
+          "caratula": "https://tornamesa.staging.bujiops.app/caratulas/dead-kennedys-fresh-fruit.svg",
+          "discogs": null
+        },
+        "lado": "A",
+        "minutos": 16.5,
+        "aproximado": true,
+        "nota": null,
+        "inicio": "17:17",
+        "fin": "17:34",
+        "inicioIso": "2027-01-16T23:17:00.000Z",
+        "finIso": "2027-01-16T23:34:00.000Z"
+      },
+      {
+        "orden": 3,
+        "disco": {
+          "id": 2,
+          "artista": "Black Sabbath",
+          "titulo": "Paranoid",
+          "anio": 1970,
+          "sello": "Vertigo",
+          "prestadoPor": null,
+          "caratula": "https://tornamesa.staging.bujiops.app/caratulas/black-sabbath-paranoid.svg",
+          "discogs": null
+        },
+        "lado": "A",
+        "minutos": 21.6,
+        "aproximado": false,
+        "nota": "lo pidieron la vez pasada",
+        "inicio": "17:36",
+        "fin": "17:58",
+        "inicioIso": "2027-01-16T23:36:00.000Z",
+        "finIso": "2027-01-16T23:58:00.000Z"
+      },
+      {
+        "orden": 4,
+        "disco": {
+          "id": 5,
+          "artista": "Minutemen",
+          "titulo": "Double Nickels On The Dime",
+          "anio": 1984,
+          "sello": "SST",
+          "prestadoPor": null,
+          "caratula": "https://tornamesa.staging.bujiops.app/caratulas/minutemen-double-nickels.svg",
+          "discogs": null
+        },
+        "lado": "A",
+        "minutos": 19,
+        "aproximado": true,
+        "nota": null,
+        "inicio": "18:00",
+        "fin": "18:19",
+        "inicioIso": "2027-01-17T00:00:00.000Z",
+        "finIso": "2027-01-17T00:19:00.000Z"
+      },
+      {
+        "orden": 5,
+        "disco": {
+          "id": 4,
+          "artista": "Los Saicos",
+          "titulo": "Wild Teen-Punk From Peru 1965",
+          "anio": 2010,
+          "sello": "Munster",
+          "prestadoPor": null,
+          "caratula": "https://tornamesa.staging.bujiops.app/caratulas/los-saicos-wild-teen-punk.svg",
+          "discogs": null
+        },
+        "lado": "A",
+        "minutos": 16,
+        "aproximado": true,
+        "nota": "primera vez que suena en el taller",
+        "inicio": "18:21",
+        "fin": "18:37",
+        "inicioIso": "2027-01-17T00:21:00.000Z",
+        "finIso": "2027-01-17T00:37:00.000Z"
+      },
+      {
+        "orden": 6,
+        "disco": {
+          "id": 1,
+          "artista": "Ramones",
+          "titulo": "Ramones",
+          "anio": 1976,
+          "sello": "Sire",
+          "prestadoPor": null,
+          "caratula": "https://tornamesa.staging.bujiops.app/caratulas/ramones-ramones.svg",
+          "discogs": null
+        },
+        "lado": "B",
+        "minutos": 14.5,
+        "aproximado": false,
+        "nota": null,
+        "inicio": "18:39",
+        "fin": "18:54",
+        "inicioIso": "2027-01-17T00:39:00.000Z",
+        "finIso": "2027-01-17T00:54:00.000Z"
+      },
+      {
+        "orden": 7,
+        "disco": {
+          "id": 7,
+          "artista": "Dead Kennedys",
+          "titulo": "Fresh Fruit For Rotting Vegetables",
+          "anio": 1980,
+          "sello": "Cherry Red",
+          "prestadoPor": null,
+          "caratula": "https://tornamesa.staging.bujiops.app/caratulas/dead-kennedys-fresh-fruit.svg",
+          "discogs": null
+        },
+        "lado": "B",
+        "minutos": 16.2,
+        "aproximado": true,
+        "nota": null,
+        "inicio": "18:56",
+        "fin": "19:12",
+        "inicioIso": "2027-01-17T00:56:00.000Z",
+        "finIso": "2027-01-17T01:12:00.000Z"
+      }
+    ],
+    "url": "https://tornamesa.staging.bujiops.app/sesiones/2027-01-16-punk-de-los-setenta-y-lo-que-vino-despues",
+    "ics": "https://tornamesa.staging.bujiops.app/sesiones/2027-01-16-punk-de-los-setenta-y-lo-que-vino-despues.ics"
+  },
+  "anterior": {
+    "slug": "2027-01-02-rock-mexicano-de-los-noventa",
+    "titulo": "Rock mexicano de los noventa",
+    "nota": "La primera sesión. Dos discos enteros, lado por lado.",
+    "fecha": "2027-01-02",
+    "fechaTexto": "sábado 2 de enero",
+    "inicio": "17:00",
+    "fin": "19:30",
+    "zona": "America/Mexico_City",
+    "inicioIso": "2027-01-02T23:00:00.000Z",
+    "finIso": "2027-01-03T01:30:00.000Z",
+    "cupo": 8,
+    "estado": "publicada",
+    "enCurso": false,
+    "reproduccion": null,
+    "automatica": true,
+    "minutos": 108,
+    "aproximado": true,
+    "discos": 2,
+    "pausaMinutos": 2,
+    "terminaEstimado": "18:56",
+    "programa": [
+      {
+        "orden": 1,
+        "disco": {
+          "id": 3,
+          "artista": "Café Tacvba",
+          "titulo": "Re",
+          "anio": 1994,
+          "sello": "WEA",
+          "prestadoPor": null,
+          "caratula": "https://tornamesa.staging.bujiops.app/caratulas/cafe-tacvba-re.svg",
+          "discogs": null
+        },
+        "lado": "A",
+        "minutos": 19,
+        "aproximado": true,
+        "nota": null,
+        "inicio": "17:00",
+        "fin": "17:19",
+        "inicioIso": "2027-01-02T23:00:00.000Z",
+        "finIso": "2027-01-02T23:19:00.000Z"
+      },
+      {
+        "orden": 2,
+        "disco": {
+          "id": 3,
+          "artista": "Café Tacvba",
+          "titulo": "Re",
+          "anio": 1994,
+          "sello": "WEA",
+          "prestadoPor": null,
+          "caratula": "https://tornamesa.staging.bujiops.app/caratulas/cafe-tacvba-re.svg",
+          "discogs": null
+        },
+        "lado": "B",
+        "minutos": 18,
+        "aproximado": true,
+        "nota": null,
+        "inicio": "17:21",
+        "fin": "17:39",
+        "inicioIso": "2027-01-02T23:21:00.000Z",
+        "finIso": "2027-01-02T23:39:00.000Z"
+      },
+      {
+        "orden": 3,
+        "disco": {
+          "id": 6,
+          "artista": "Caifanes",
+          "titulo": "El silencio",
+          "anio": 1992,
+          "sello": "RCA",
+          "prestadoPor": null,
+          "caratula": "https://tornamesa.staging.bujiops.app/caratulas/caifanes-el-silencio.svg",
+          "discogs": null
+        },
+        "lado": "A",
+        "minutos": 26,
+        "aproximado": true,
+        "nota": null,
+        "inicio": "17:41",
+        "fin": "18:07",
+        "inicioIso": "2027-01-02T23:41:00.000Z",
+        "finIso": "2027-01-03T00:07:00.000Z"
+      },
+      {
+        "orden": 4,
+        "disco": {
+          "id": 6,
+          "artista": "Caifanes",
+          "titulo": "El silencio",
+          "anio": 1992,
+          "sello": "RCA",
+          "prestadoPor": null,
+          "caratula": "https://tornamesa.staging.bujiops.app/caratulas/caifanes-el-silencio.svg",
+          "discogs": null
+        },
+        "lado": "B",
+        "minutos": 27,
+        "aproximado": true,
+        "nota": null,
+        "inicio": "18:09",
+        "fin": "18:36",
+        "inicioIso": "2027-01-03T00:09:00.000Z",
+        "finIso": "2027-01-03T00:36:00.000Z"
+      },
+      {
+        "orden": 5,
+        "disco": {
+          "id": 3,
+          "artista": "Café Tacvba",
+          "titulo": "Re",
+          "anio": 1994,
+          "sello": "WEA",
+          "prestadoPor": null,
+          "caratula": "https://tornamesa.staging.bujiops.app/caratulas/cafe-tacvba-re.svg",
+          "discogs": null
+        },
+        "lado": "C",
+        "minutos": 18,
+        "aproximado": true,
+        "nota": null,
+        "inicio": "18:38",
+        "fin": "18:56",
+        "inicioIso": "2027-01-03T00:38:00.000Z",
+        "finIso": "2027-01-03T00:56:00.000Z"
+      }
+    ],
+    "url": "https://tornamesa.staging.bujiops.app/sesiones/2027-01-02-rock-mexicano-de-los-noventa",
+    "ics": "https://tornamesa.staging.bujiops.app/sesiones/2027-01-02-rock-mexicano-de-los-noventa.ics"
+  }
+}
