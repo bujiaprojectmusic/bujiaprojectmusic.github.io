@@ -332,6 +332,40 @@ pinta con su propio estilo en `/venta` y `/venta/<artículo>`.
 - **Pruebas:** `npm run test:content` (contrato, precios, WhatsApp, huella) y
   `npm run test:web` (vista previa para compartir y puesta al día, sobre `dist/`).
 
+## Sesiones de escucha: tornamesa (home)
+
+Las tardes de vinilos del taller **no se escriben en este repo ni se
+compilan**. Viven en [tornamesa](https://github.com/richartl/tornamesa), un
+servicio aparte del sitio y de BujíaOps, y la home las enseña en la sección
+«Sesión de escucha» (clave `'escucha'` en `taller.homeSections`, debajo del
+hero).
+
+- **De dónde sale:** `https://tornamesa.bujiaprojectmusic.com/escucha.json`
+  (contrato `escucha.json` v1: sólo lectura, sin llave; trae la próxima sesión
+  publicada —o la que está sonando— y la anterior, con el programa **por
+  lados**, duración, carátulas y ligas). La dirección vive en un solo lugar:
+  [`scripts/escucha/escucha.mjs`](scripts/escucha/escucha.mjs).
+- **Se lee en el navegador, no al compilar**
+  ([`EscuchaSection.astro`](src/components/taller/EscuchaSection.astro)): el
+  HTML trae el esqueleto oculto y el script lo llena al cargar. Publicar o
+  cambiar una sesión en tornamesa se ve aquí al momento, **sin deploy**. Sin
+  JavaScript, sin red, con otra versión del contrato o sin sesión por venir,
+  la sección no existe (`taller.escucha.home.conSoloAnterior` la deja salir
+  sólo con «la vez pasada»).
+- **Qué enseña:** «Hoy» / «Mañana» / «En N días» con el reloj del visitante,
+  fecha y horario, título y nota, las carátulas con su lado y minutos, la
+  duración total (con `≈` si algún lado es estimado), el cupo, «Aviso que
+  voy» (WhatsApp del taller con el mensaje ya escrito) y «Agregar al
+  calendario» (`.ics` de tornamesa). Debajo, la sesión anterior compacta.
+- **Lo que llega del JSON entra como texto**, y las carátulas y ligas sólo se
+  aceptan si son `https` del mismo servidor que `escucha.json`.
+- **Textos y color** de la sección: `taller.escucha` en
+  [`src/config/site.ts`](src/config/site.ts).
+- **Pruebas:** `npm run test:web` simula `escucha.json` con
+  [`tests/fixtures/escucha.json`](tests/fixtures/escucha.json) (copia de
+  `contrato/escucha.ejemplo.json` del repo tornamesa; si el contrato cambia,
+  se copia de nuevo) y revisa la sección sobre `dist/` con el reloj congelado.
+
 ## Servicios (desde BujíaOps)
 
 Los servicios del taller **tampoco se escriben en este repo**: ya no hay

@@ -34,8 +34,8 @@ export const taller = {
   // este array para cambiar el orden en la página sin tocar código —
   // sacá una clave para quitar esa sección de la home (sigue existiendo,
   // simplemente no se renderiza ahí). Claves válidas: 'hero' | 'about' |
-  // 'venta' | 'catalog' | 'journal'.
-  homeSections: ['hero', 'about', 'guitars', 'catalog', 'venta', 'journal'] as const,
+  // 'escucha' | 'venta' | 'catalog' | 'journal'.
+  homeSections: ['hero', 'escucha', 'about', 'guitars', 'catalog', 'venta', 'journal'] as const,
 
   // Colores de "chrome" del sitio: el fondo general detrás de todas las
   // secciones y el de las piezas fijas (header, barra de anuncios,
@@ -187,6 +187,28 @@ export const taller = {
     // Sección "En venta" de la home (clave 'venta' en homeSections): cuántos
     // artículos enseña antes del botón. Sin nada en venta no se pinta.
     home: { limit: 4, ctaLabel: 'Ver todo' },
+  },
+
+  // Sección «Sesión de escucha» de la home (clave 'escucha' en homeSections):
+  // la próxima tarde de vinilos del taller y la anterior. Las sesiones NO se
+  // escriben en este repo ni se compilan: viven en tornamesa (servicio
+  // aparte; la dirección está en scripts/escucha/escucha.mjs) y la sección
+  // las lee desde el navegador al cargar, así publicar allá se ve aquí al
+  // momento, sin deploy. Sin sesión publicada la sección no se pinta. Acá
+  // sólo van los textos y el color.
+  escucha: {
+    tag: 'Tornamesa',
+    title: 'Sesión de escucha',
+    subtitle: 'Vinilos en el taller, lado por lado. Entra quien quiera oír.',
+    // Lo que dice el botón que abre WhatsApp con el mensaje ya escrito.
+    avisar: 'Aviso que voy',
+    calendario: 'Agregar al calendario',
+    anteriorLabel: 'La vez pasada sonó',
+    // Esquema de color (ver colorSchemes acá abajo).
+    colorScheme: 'kraft' as const,
+    // Si no hay sesión por venir pero sí una pasada, ¿se enseña la sección
+    // sólo con «la vez pasada»? false = sin próxima no se pinta nada.
+    home: { conSoloAnterior: false },
   },
 
   // Sección "Desde el taller" debajo del catálogo, con novedades/posts.
