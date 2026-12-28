@@ -380,11 +380,19 @@ de la home se porta como un widget:
 - Si hay `reproduccion`, el badge dice «Reproducción en curso» o «En pausa» y
   «Sonando ahora» enseña el lado que dice tornamesa, no el que tocaría por el
   reloj (el horario del programa ya viene recalculado desde las horas reales).
-- Si `ahora` trae un disco suelto (sin sesión: «voy a poner tal vinilo
-  ahora»), se enseña «Sonando ahora en el taller» aunque no haya sesión.
 - El día de la sesión, o mientras algo suena, la página vuelve a leer el JSON
   cada medio minuto y sólo repinta si algo cambió. Nada de esto despliega el
   sitio.
+
+**El cinturón «Reproduciendo ahora»** (`src/components/taller/Cinturon.astro`,
+en `TallerLayout`, o sea en todas las páginas): una franja debajo del header
+con portada, artista y álbum, sin lados, mientras en el taller haya un disco
+puesto («puse tal vinilo» desde tornamesa). La página abre el **canal en
+vivo** de tornamesa (`/eventos`, Server-Sent Events) y pinta `ahora` en
+cuanto llega; si el canal no se puede, relee `ahora.json` cada 15 s. Cuando
+tornamesa lo quita (a mano, o 10 minutos después de la duración del disco),
+el cinturón desaparece al momento. Sin nada puesto no existe. Pruebas:
+`tests/web/cinturon.test.mjs`.
 
 **`/escucha`** (`src/pages/escucha.astro`, en el menú como «Escucha») lleva
 arriba la misma sección que la home y abajo `EscuchaLista.astro`: todas las

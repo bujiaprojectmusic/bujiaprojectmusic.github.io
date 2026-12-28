@@ -1,0 +1,229 @@
+---
+// El cinturón «Reproduciendo ahora»: una franja debajo del header, en todas
+// las páginas, mientras en el taller haya un disco puesto. Portada, artista
+// y álbum, sin lados. Lo enciende y lo apaga tornamesa: la página abre el
+// canal en vivo (/eventos, Server-Sent Events) y pinta `ahora` en cuanto
+// llega; si el canal no se puede (red, proxy, navegador viejo), relee
+// ahora.json cada 15 segundos. Cuando tornamesa lo quita (a mano o al
+// cumplirse la duración más el margen), el cinturón desaparece al momento.
+// Sin nada puesto no existe: ni espacio ni parpadeo. Todo entra como texto;
+// la portada sólo si es https del servidor de tornamesa. Textos:
+// taller.escucha.cinturon (site.ts).
+import { taller } from '../../config/site';
+import { AHORA_URL, EVENTOS_URL } from '../../../scripts/escucha/escucha.mjs';
+
+const { cinturon } = taller.escucha;
+---
+
+<div class="cinturon scheme-tornamesa" data-cinturon={EVENTOS_URL} data-ahora={AHORA_URL} role="status" aria-live="polite" hidden>
+  <div class="cinturon__in">
+    <span class="cinturon__tag">{cinturon.tag}<span class="cinturon__tag-mas"> {cinturon.tagMas}</span></span>
+    <span class="cinturon__img">
+      <img data-c="caratula" alt="" width="44" height="44" decoding="async" />
+      <span class="cinturon__sin" data-c="inicial" aria-hidden="true"></span>
+    </span>
+    <span class="cinturon__txt">
+      <span class="cinturon__artista" data-c="artista"></span>
+      <span class="cinturon__album" data-c="album"></span>
+    </span>
+    <span class="cinturon__desde"><span>{cinturon.desde}</span> <span data-c="hora"></span></span>
+  </div>
+</div>
+
+<script>
+  type Ahora = { disco?: { artista?: string; titulo?: string; caratula?: string | null }; inicio?: string } | null;
+  const caja = document.querySelector<HTMLElement>('[data-cinturon]');
+  if (caja?.dataset.cinturon && caja.dataset.ahora) {
+    const host = new URL(caja.dataset.ahora).hostname;
+    const texto = (v: unknown) => (typeof v === 'string' ? v : '');
+    const el = (n: string) => caja.querySelector<HTMLElement>(`[data-c="${n}"]`)!;
+    const hora12 = (h: string) => {
+      const [H, M] = h.split(':').map(Number);
+      return `${H % 12 || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a.m.' : 'p.m.'}`;
+    };
+    let ultimo = '';
+    const pintar = (a: Ahora) => {
+      const hay = !!(a && typeof a === 'object' && a.disco && typeof a.disco === 'object');
+      const huella = hay ? JSON.stringify(a) : '';
+      if (huella === ultimo) return;
+      ultimo = huella;
+      caja.hidden = !hay;
+      if (!hay) return;
+      const img = el('caratula') as HTMLImageElement;
+      const c = a!.disco!.caratula;
+      const liga = typeof c === 'string' && /^https:\/\//.test(c) && new URL(c).hostname === host;
+      img.hidden = !liga;
+      img.src = liga ? c : '';
+      img.alt = liga ? `Portada de ${texto(a!.disco!.titulo)}` : '';
+      el('inicial').hidden = liga;
+      el('inicial').textContent = texto(a!.disco!.artista).charAt(0).toUpperCase();
+      el('artista').textContent = texto(a!.disco!.artista);
+      el('album').textContent = texto(a!.disco!.titulo);
+      const h = texto(a!.inicio);
+      el('hora').textContent = /^\d\d:\d\d$/.test(h) ? hora12(h) : '';
+      el('hora').parentElement!.hidden = !/^\d\d:\d\d$/.test(h);
+    };
+    const recibir = (d: unknown) => {
+      const o = d && typeof d === 'object' ? (d as { ahora?: Ahora }) : null;
+      if (o && 'ahora' in o) pintar(o.ahora ?? null);
+    };
+
+    // Si el canal no se puede, cada 15 s se relee ahora.json.
+    let sondeo: number | undefined;
+    const sondear = () => fetch(caja.dataset.ahora!, { headers: { accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).then(recibir).catch(() => {});
+    const empezarSondeo = () => {
+      if (sondeo) return;
+      sondear();
+      sondeo = window.setInterval(sondear, 15_000);
+    };
+    const pararSondeo = () => {
+      clearInterval(sondeo);
+      sondeo = undefined;
+    };
+
+    if ('EventSource' in window) {
+      const canal = new EventSource(caja.dataset.cinturon);
+      canal.addEventListener('ahora', (ev) => {
+        try {
+          recibir(JSON.parse((ev as MessageEvent).data));
+        } catch {}
+      });
+      canal.onopen = pararSondeo;
+      // Se cae o lo bloquean: el navegador reintenta solo; mientras, sondeo.
+      canal.onerror = empezarSondeo;
+    } else empezarSondeo();
+  }
+</script>
+
+<style>
+  .cinturon {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: var(--paper);
+    color: var(--ink);
+    border-top: 3px solid var(--accent);
+    border-bottom: 3px solid var(--accent);
+    background-image: repeating-linear-gradient(-45deg, transparent 0 14px, rgba(212, 255, 47, 0.06) 14px 16px);
+  }
+  .cinturon[hidden] {
+    display: none;
+  }
+  .cinturon__in {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0.55rem 24px;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .cinturon__tag {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #111;
+    background: var(--accent);
+    padding: 0.2em 0.6em;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .cinturon__tag::before {
+    content: '';
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: #111;
+    animation: cinturon-late 1.2s infinite;
+  }
+  @keyframes cinturon-late {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cinturon__tag::before {
+      animation: none;
+    }
+  }
+  .cinturon__img {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .cinturon__img img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .cinturon__img img[hidden],
+  .cinturon__sin[hidden],
+  .cinturon__desde[hidden] {
+    display: none;
+  }
+  .cinturon__sin {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: 'Anton', var(--font-head);
+    font-size: 1.3rem;
+    color: var(--accent);
+  }
+  .cinturon__txt {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+  .cinturon__artista {
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cinturon__album {
+    font-family: 'Anton', var(--font-head);
+    font-size: 1.25rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cinturon__desde {
+    margin-left: auto;
+    font-family: var(--font-head);
+    font-size: 0.75rem;
+    opacity: 0.75;
+    white-space: nowrap;
+  }
+  @media (max-width: 560px) {
+    .cinturon__in {
+      gap: 0.6rem;
+      padding: 0.5rem 14px;
+    }
+    .cinturon__desde,
+    .cinturon__tag-mas {
+      display: none;
+    }
+    .cinturon__album {
+      font-size: 1.05rem;
+    }
+  }
+</style>

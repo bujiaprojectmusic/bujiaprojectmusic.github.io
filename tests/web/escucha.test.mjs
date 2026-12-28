@@ -14,8 +14,6 @@
 //  - con `reproduccion` (apretaron Reproducir en tornamesa): manda ella sobre
 //    el reloj: «Reproducción en curso», el lado que dice, «En pausa», y el día
 //    de la sesión vuelve a leer el JSON cada medio minuto;
-//  - con `ahora` sin sesión (un disco suelto en el tocadiscos): se enseña
-//    «Sonando ahora en el taller» aunque no haya sesión;
 //  - sin próxima (o sin nada, o tornamesa caído, u otra versión): oculta;
 //  - una carátula o liga de otro servidor no se pinta; el texto entra como texto.
 // Corre: npm run test:web  (Chromium de Playwright; PW_CHROMIUM=/ruta si hace falta).
@@ -219,32 +217,6 @@ test('con reproducción real manda el botón, no el reloj; y se pone al día cad
   await espera(() => document.querySelector('[data-escucha] [data-e="encurso"]')?.hidden === true);
   assert.equal(await ahora.isHidden(), true);
   await ctx.close();
-});
-
-test('un disco suelto en el tocadiscos (sin sesión) se enseña aunque no haya sesión', async () => {
-  const suelto = {
-    version: ESCUCHA_VERSION, generado: '2027-01-19T22:00:00.000Z', taller: fixture.taller,
-    ahora: { disco: fixture.proxima.programa[2].disco, lado: 'B', minutos: 20.3, aproximado: true, inicio: '16:00', fin: '16:20', inicioIso: '2027-01-19T22:00:00.000Z', finIso: '2027-01-19T22:20:00.000Z', nota: 'tarde de taller', sesion: null, orden: null },
-    proxima: null, anterior: fixture.anterior,
-  };
-  const { ctx, seccion, caratulas } = await abrir(suelto, new Date('2027-01-19T22:05:00Z'));
-  assert.equal(await seccion.isVisible(), true);
-  const caja = seccion.locator('[data-e-sesion="suelto"]');
-  assert.equal(await caja.isVisible(), true);
-  assert.equal(await caja.locator('[data-a="artista"]').textContent(), 'Black Sabbath');
-  assert.equal(await caja.locator('[data-a="titulo"]').textContent(), 'Paranoid');
-  assert.equal(await caja.locator('[data-a="lado"]').textContent(), 'Lado B');
-  assert.equal(await caja.locator('[data-a="horas"]').textContent(), 'desde las 4:00 p.m.');
-  assert.equal(await caja.locator('[data-a="nota"]').textContent(), 'tarde de taller');
-  assert.match(await caja.locator('img').getAttribute('src'), new RegExp(`^https://${HOST}/caratulas/`));
-  assert.ok(caratulas.length >= 1);
-  assert.equal(await seccion.locator('[data-e-sesion="proxima"]').isHidden(), true);
-  // Cuando venga de una sesión, no se duplica: lo pinta «Sonando ahora» de la sesión.
-  await ctx.close();
-  const deSesion = { ...fixture, ahora: { ...suelto.ahora, sesion: fixture.proxima.slug, orden: 1 } };
-  const b = await abrir(deSesion);
-  assert.equal(await b.seccion.locator('[data-e-sesion="suelto"]').isHidden(), true);
-  await b.ctx.close();
 });
 
 test('sin próxima, sin nada, caído u otra versión: la sección no se enseña', async () => {

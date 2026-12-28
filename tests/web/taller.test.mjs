@@ -21,6 +21,11 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import { servirDist } from '../../scripts/qa/lib/servidor.mjs';
+import { ESCUCHA_URL } from '../../scripts/escucha/escucha.mjs';
+
+// El cinturón «Reproduciendo ahora» (Cinturon.astro) va en todas las páginas y
+// habla con tornamesa: esas peticiones se abortan pero no cuentan como ajenas.
+const TORNAMESA = new URL(ESCUCHA_URL).hostname;
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIST = path.join(RAIZ, 'dist');
@@ -117,7 +122,7 @@ test('«Dónde estamos» en 390 y 1280 px: sin desplazamiento horizontal y ningu
     await page.goto(`${base}/nosotros`, { waitUntil: 'load' });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `cabe en ${ancho} px`);
     assert.equal(await page.locator('.ubicacion').count(), 1);
-    assert.ok(externas.every((u) => /google\.com\/maps|fonts\./.test(u)), `sólo el mapa/tipografías: ${externas}`);
+    assert.ok(externas.every((u) => /google\.com\/maps|fonts\./.test(u) || u === '' || new URL(u).hostname === TORNAMESA), `sólo el mapa/tipografías/tornamesa: ${externas}`);
     await ctx.close();
   }
 });

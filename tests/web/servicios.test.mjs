@@ -15,6 +15,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { servirDist } from '../../scripts/qa/lib/servidor.mjs';
+import { ESCUCHA_URL } from '../../scripts/escucha/escucha.mjs';
+
+// El cinturón «Reproduciendo ahora» (Cinturon.astro) va en todas las páginas y
+// habla con tornamesa: esas peticiones se abortan pero no cuentan como ajenas.
+const TORNAMESA = new URL(ESCUCHA_URL).hostname;
+// (Una URL vacía no tiene host: no es ajena.)
+const esDeTornamesa = (url) => url === '' || new URL(url).hostname === TORNAMESA;
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIST = path.join(RAIZ, 'dist');
@@ -32,14 +39,14 @@ after(async () => { await browser?.close(); servidor?.cerrar(); });
 /** Las ligas /catalogo/<slug> de una página, en el orden en que salen, sin repetir. */
 const ligasDeServicios = (html) => [...new Set([...html.matchAll(/href="\/catalogo\/([a-z0-9][a-z0-9-]*)"/g)].map((m) => m[1]))];
 
-/** Abre una ruta del sitio con la red cerrada: lo que no sea del propio sitio se aborta (y se anota). */
+/** Abre una ruta del sitio con la red cerrada: lo que no sea del propio sitio se aborta (y se anota, salvo tornamesa). */
 async function abrir(ruta, ancho = 390) {
   const ctx = await browser.newContext({ viewport: { width: ancho, height: 844 } });
   const externas = [];
   await ctx.route('**/*', (route) => {
     const url = route.request().url();
     if (url.startsWith(base)) return route.continue();
-    externas.push(url);
+    if (!esDeTornamesa(url)) externas.push(url);
     return route.abort();
   });
   const page = await ctx.newPage();
@@ -89,7 +96,8 @@ test('fotos: se sirven desde este dominio y ningún HTML apunta a BujíaOps', ()
 test('/servicios en el teléfono: sin desplazamiento horizontal, fotos cargadas y ninguna petición fuera del sitio', async () => {
   const { ctx, page, externas } = await abrir('/servicios');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'cabe en 390 px');
-  const rotas = await page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.currentSrc || i.src));
+  // Sin src (la portada del cinturón, vacía hasta que suene algo) no es una foto rota.
+  const rotas = await page.evaluate(() => [...document.images].filter((i) => i.getAttribute('src') && i.complete && i.naturalWidth === 0).map((i) => i.currentSrc || i.src));
   assert.deepEqual(rotas, []);
   assert.deepEqual(externas, []);
   await ctx.close();

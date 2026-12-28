@@ -206,6 +206,9 @@ export const taller = {
     calendario: 'Agregar al calendario',
     anteriorLabel: 'La vez pasada sonó',
     verTodas: 'Ver todas las sesiones',
+    // El cinturón «Reproduciendo ahora» (Cinturon.astro), en todas las páginas,
+    // mientras en el taller haya un disco puesto (tornamesa avisa en vivo).
+    cinturon: { tag: 'Reproduciendo', tagMas: 'ahora', desde: 'en el taller desde las' },
     // Página /escucha: la próxima y la anterior como en la home, y debajo
     // todas las sesiones con su programa (hora, carátula, artista, disco).
     pagina: {

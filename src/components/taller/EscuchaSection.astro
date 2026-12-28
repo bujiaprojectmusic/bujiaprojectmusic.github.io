@@ -7,7 +7,8 @@
 // reproducir, siguiente lado, pausa) y, si nadie apretó nada, el reloj del
 // visitante contra las horas del JSON. El día de la sesión vuelve a leer el
 // JSON cada medio minuto, así lo que pasa en el taller se ve aquí sin
-// recargar. Los datos NO se compilan: salen de tornamesa (servicio aparte; contrato escucha.json v1,
+// recargar. (El disco suelto «puse tal vinilo» no va aquí: es el cinturón
+// Cinturon.astro, en todas las páginas.) Los datos NO se compilan: salen de tornamesa (servicio aparte; contrato escucha.json v1,
 // dirección en scripts/escucha/escucha.mjs) y se leen desde el NAVEGADOR al
 // cargar, así que publicar una sesión allá se ve aquí al momento, sin deploy.
 //
@@ -46,23 +47,6 @@ const { whatsapp } = await datosDelTaller();
       <h2 id="escucha-titulo" class="escucha-section__h2"><StickerTitle text={escucha.title} /></h2>
       <p class="escucha-section__subtitle">{escucha.subtitle}</p>
     </header>
-
-    {/* Un disco suelto sonando en el taller (sin sesión): «voy a poner tal vinilo ahora». */}
-    <article class="escucha-suelto" data-e-sesion="suelto" hidden aria-live="polite">
-      <p class="escucha-ahora__label">Sonando ahora en el taller</p>
-      <div class="escucha-ahora__cuerpo">
-        <span class="escucha-ahora__img">
-          <img data-a="caratula" alt="" decoding="async" />
-          <span class="escucha-ahora__sin" data-a="inicial" aria-hidden="true"></span>
-        </span>
-        <div class="escucha-ahora__texto">
-          <p class="escucha-ahora__artista" data-a="artista"></p>
-          <p class="escucha-ahora__titulo" data-a="titulo"></p>
-          <p class="escucha-ahora__lado"><span data-a="lado"></span> · <span data-a="horas"></span></p>
-          <p class="escucha-ahora__sigue" data-a="nota" hidden></p>
-        </div>
-      </div>
-    </article>
 
     <article class="escucha-prox" data-e-sesion="proxima" hidden>
       <p class="escucha-prox__cuando">
@@ -150,7 +134,6 @@ const { whatsapp } = await datosDelTaller();
     const molde = sec.querySelector<HTMLTemplateElement>('#escucha-pieza')!;
     const cajaProx = sec.querySelector<HTMLElement>('[data-e-sesion="proxima"]')!;
     const cajaAnt = sec.querySelector<HTMLElement>('[data-e-sesion="anterior"]')!;
-    const cajaSuelto = sec.querySelector<HTMLElement>('[data-e-sesion="suelto"]')!;
 
     const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const faltan = (fecha: string) => Math.round((Date.parse(`${fecha}T00:00:00Z`) - Date.parse(`${ymd(new Date())}T00:00:00Z`)) / 864e5);
@@ -290,49 +273,33 @@ const { whatsapp } = await datosDelTaller();
       }
     };
 
-    type Ahora = { disco: Disco; lado: string; inicio: string; fin: string; nota: string | null; sesion: string | null };
-    /** El disco suelto del tocadiscos (sin sesión). Lo de una sesión lo pinta marcarAhora. */
-    const pintarSuelto = (a: Ahora | null) => {
-      const suelto = a && typeof a === 'object' && a.sesion == null && a.disco ? a : null;
-      cajaSuelto.hidden = !suelto;
-      if (!suelto) return;
-      const el = (n: string) => cajaSuelto.querySelector<HTMLElement>(`[data-a="${n}"]`)!;
-      ponCaratula(el('caratula') as HTMLImageElement, el('inicial'), suelto.disco);
-      el('artista').textContent = texto(suelto.disco.artista);
-      el('titulo').textContent = texto(suelto.disco.titulo);
-      el('lado').textContent = `Lado ${texto(suelto.lado)}`;
-      el('horas').textContent = /^\d\d:\d\d$/.test(texto(suelto.inicio)) ? `desde las ${hora12(suelto.inicio)}` : '';
-      el('nota').textContent = texto(suelto.nota);
-      el('nota').hidden = !suelto.nota;
-    };
-
     let reloj: number | undefined;
     let ultimo = '';
     const cargar = () =>
       fetch(url, { headers: { accept: 'application/json' } })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d: { version?: number; ahora?: Ahora | null; proxima?: Sesion | null; anterior?: Sesion | null } | null) => {
+        .then((d: { version?: number; proxima?: Sesion | null; anterior?: Sesion | null } | null) => {
           if (!d || d.version !== 1) return;
           const proxima = d.proxima ?? null;
           const anterior = d.anterior ?? null;
-          const suelto = d.ahora && d.ahora.sesion == null ? d.ahora : null;
           clearInterval(reloj);
-          if (!proxima && !suelto && !(anterior && sec.dataset.soloAnterior)) {
+          if (!proxima && !(anterior && sec.dataset.soloAnterior)) {
             sec.hidden = true;
             return;
           }
           // Sólo se vuelve a pintar si cambió algo (si no, parpadearían las carátulas).
-          const huella = JSON.stringify([suelto, proxima, anterior]);
+          const huella = JSON.stringify([proxima, anterior]);
           if (huella !== ultimo) {
             ultimo = huella;
-            pintarSuelto(suelto);
             pintar(cajaProx, proxima);
             pintar(cajaAnt, anterior);
           }
-          if (proxima) marcarAhora(proxima);
-          // El día de la sesión, o mientras algo suena, se vuelve a leer el JSON
-          // cada medio minuto: lo que aprietan en el taller se ve aquí sin recargar.
-          if (suelto || (proxima && (faltan(proxima.fecha) <= 0 || proxima.reproduccion))) reloj = window.setInterval(cargar, 30_000);
+          if (proxima) {
+            marcarAhora(proxima);
+            // El día de la sesión (o mientras se reproduce) se vuelve a leer el JSON
+            // cada medio minuto: lo que aprietan en el taller se ve aquí sin recargar.
+            if (faltan(proxima.fecha) <= 0 || proxima.reproduccion) reloj = window.setInterval(cargar, 30_000);
+          }
           sec.hidden = false;
         })
         .catch(() => {});
@@ -492,17 +459,6 @@ const { whatsapp } = await datosDelTaller();
     text-underline-offset: 0.25em;
   }
 
-  .escucha-suelto {
-    max-width: 60rem;
-    margin: 0 auto 1.6rem;
-    padding: 1rem 1.1rem 1.1rem;
-    border: 3px solid var(--accent);
-    border-radius: 8px;
-    background: rgba(212, 255, 47, 0.07);
-  }
-  .escucha-suelto[hidden] {
-    display: none;
-  }
   .escucha-section__todas {
     text-align: center;
     margin: 1.8rem 0 0;
