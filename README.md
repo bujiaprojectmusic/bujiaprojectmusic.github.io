@@ -353,10 +353,16 @@ hero).
   la sección no existe (`taller.escucha.home.conSoloAnterior` la deja salir
   sólo con «la vez pasada»).
 - **Qué enseña:** «Hoy» / «Mañana» / «En N días» con el reloj del visitante,
-  fecha y horario, título y nota, las carátulas con su lado y minutos, la
-  duración total (con `≈` si algún lado es estimado), el cupo, «Aviso que
-  voy» (WhatsApp del taller con el mensaje ya escrito) y «Agregar al
-  calendario» (`.ics` de tornamesa). Debajo, la sesión anterior compacta.
+  fecha y horario, título y nota, las carátulas con su lado y **a qué hora
+  empieza y termina cada una**, la duración total (con `≈` si algún lado es
+  estimado), el cupo, «Aviso que voy» (WhatsApp del taller con el mensaje ya
+  escrito) y «Agregar al calendario» (`.ics` de tornamesa). Debajo, la sesión
+  anterior compacta.
+- **Sonando ahora:** mientras la sesión está en curso, arriba del programa va
+  el disco que toca en este momento (por el reloj del visitante y las horas
+  del JSON), con lo que sigue; entre lados, «Cambio de disco». El día de la
+  sesión se pone al día cada medio minuto sin recargar, y cada cinco vuelve a
+  leer el JSON por si cambió el programa.
 - **Lo que llega del JSON entra como texto**, y las carátulas y ligas sólo se
   aceptan si son `https` del mismo servidor que `escucha.json`.
 - **Textos y color** de la sección: `taller.escucha` en

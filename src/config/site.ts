@@ -204,8 +204,8 @@ export const taller = {
     avisar: 'Aviso que voy',
     calendario: 'Agregar al calendario',
     anteriorLabel: 'La vez pasada sonó',
-    // Esquema de color (ver colorSchemes acá abajo).
-    colorScheme: 'kraft' as const,
+    // Esquema de color (ver colorSchemes acá abajo): negro con verde ácido.
+    colorScheme: 'tornamesa' as const,
     // Si no hay sesión por venir pero sí una pasada, ¿se enseña la sección
     // sólo con «la vez pasada»? false = sin próxima no se pinta nada.
     home: { conSoloAnterior: false },
@@ -315,6 +315,14 @@ export const colorSchemes = {
     ink: '#111111',
     accent: '#e33b32',
     paper: '#f2c94c',
+  },
+
+  // Tornamesa: negro de funda con verde ácido de marcador. Para la
+  // sección «Sesión de escucha».
+  tornamesa: {
+    ink: '#f4f0e6',
+    accent: '#d4ff2f',
+    paper: '#141414',
   },
 
   // Cutting mat / mesa de trabajo.

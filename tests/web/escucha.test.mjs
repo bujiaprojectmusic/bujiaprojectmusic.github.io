@@ -5,10 +5,12 @@
 // EscuchaSection.astro:
 //  - el HTML trae la sección oculta y sin datos (nada se compila);
 //  - con una sesión por venir: se enseña con fecha, horario, título,
-//    carátulas por lado, duración, cupo, WhatsApp con el mensaje ya escrito
-//    y liga al calendario; la anterior sale compacta;
+//    carátulas por lado con la hora en que empieza y termina cada uno,
+//    duración, cupo, WhatsApp con el mensaje ya escrito y liga al calendario;
+//    la anterior sale compacta;
 //  - «Hoy» / «Mañana» / «En N días» según el reloj del navegador;
-//  - en curso: la etiqueta «Está sonando ahora»;
+//  - en curso: «Sonando ahora» con el disco que toca por el reloj, lo que
+//    sigue, el cambio de disco entre lados, y se pone al día solo;
 //  - sin próxima (o sin nada, o tornamesa caído, u otra versión): oculta;
 //  - una carátula o liga de otro servidor no se pinta; el texto entra como texto.
 // Corre: npm run test:web  (Chromium de Playwright; PW_CHROMIUM=/ruta si hace falta).
@@ -80,7 +82,7 @@ test('con una sesión por venir: se enseña completa', async () => {
   const prox = seccion.locator('[data-e-sesion="proxima"]');
   assert.equal(await prox.locator('[data-e="cuando"]').textContent(), 'En 3 días');
   assert.equal(await prox.locator('[data-e="fecha"]').textContent(), 'sábado 16 de enero');
-  assert.equal(await prox.locator('[data-e="horario"]').textContent(), '5:00 p.m. – 8:00 p.m.');
+  assert.equal(await prox.locator('[data-e="horario"]').textContent(), '5:00 – 8:00 p.m.');
   assert.equal(await prox.locator('[data-e="titulo"]').textContent(), fixture.proxima.titulo);
   assert.equal(await prox.locator('[data-e="nota"]').textContent(), fixture.proxima.nota);
   assert.equal(await prox.locator('[data-e="duracion"]').textContent(), '≈ 1 h 59 min · 5 discos · 7 lados');
@@ -91,8 +93,9 @@ test('con una sesión por venir: se enseña completa', async () => {
   assert.equal(await piezas.count(), 7);
   assert.equal(await piezas.nth(0).locator('[data-p="artista"]').textContent(), 'Ramones');
   assert.equal(await piezas.nth(0).locator('[data-p="lado"]').textContent(), 'A');
-  assert.equal(await piezas.nth(0).locator('[data-p="minutos"]').textContent(), '15 min');
-  assert.equal(await piezas.nth(4).locator('[data-p="minutos"]').textContent(), '≈ 16 min', 'duración estimada lleva ≈');
+  assert.equal(await piezas.nth(0).locator('[data-p="horas"]').textContent(), '5:00 – 5:15 p.m.', 'hora en que empieza y termina el lado');
+  assert.equal(await piezas.nth(6).locator('[data-p="horas"]').textContent(), '6:56 – 7:12 p.m.');
+  assert.ok(await prox.locator('[data-e="ahora"]').isHidden(), 'todavía no suena nada');
   assert.equal(await piezas.nth(0).locator('img').getAttribute('src'), fixture.proxima.programa[0].disco.caratula);
   assert.ok(caratulas.length >= 7, `se piden las carátulas a tornamesa (${caratulas.length})`);
 
@@ -114,20 +117,50 @@ test('con una sesión por venir: se enseña completa', async () => {
   await ctx.close();
 });
 
-test('«Hoy», «Mañana» y «Está sonando ahora» según el reloj', async () => {
+test('«Hoy» y «Mañana» según el reloj', async () => {
   const manana = await abrir(fixture, new Date('2027-01-15T17:00:00Z'));
   assert.equal(await manana.seccion.locator('[data-e-sesion="proxima"] [data-e="cuando"]').textContent(), 'Mañana');
   await manana.ctx.close();
 
   const hoy = await abrir(fixture, new Date('2027-01-16T17:00:00Z'));
   assert.equal(await hoy.seccion.locator('[data-e-sesion="proxima"] [data-e="cuando"]').textContent(), 'Hoy');
+  assert.ok(await hoy.seccion.locator('[data-e="ahora"]').isHidden(), 'a las 11 de la mañana todavía no suena nada');
   await hoy.ctx.close();
+});
 
-  const sonando = await abrir({ ...fixture, proxima: { ...fixture.proxima, enCurso: true } }, new Date('2027-01-17T00:30:00Z'));
-  const prox = sonando.seccion.locator('[data-e-sesion="proxima"]');
+test('en curso: «Sonando ahora» con el disco que toca por el reloj, y lo que sigue', async () => {
+  // 17:20 de México: Dead Kennedys lado A (17:17–17:34); sigue Black Sabbath a las 17:36.
+  const { ctx, page, seccion } = await abrir(fixture, new Date('2027-01-16T23:20:00Z'));
+  const prox = seccion.locator('[data-e-sesion="proxima"]');
+  await prox.locator('[data-e="ahora"]').waitFor({ state: 'visible' });
   assert.ok(await prox.locator('[data-e="encurso"]').isVisible());
   assert.equal(await prox.locator('[data-e="cuando"]').textContent(), '');
-  await sonando.ctx.close();
+  const ahora = prox.locator('[data-e="ahora"]');
+  assert.equal(await ahora.locator('[data-a="label"]').textContent(), 'Sonando ahora');
+  assert.equal(await ahora.locator('[data-a="artista"]').textContent(), 'Dead Kennedys');
+  assert.equal(await ahora.locator('[data-a="titulo"]').textContent(), 'Fresh Fruit For Rotting Vegetables');
+  assert.equal(await ahora.locator('[data-a="lado"]').textContent(), 'Lado A');
+  assert.equal(await ahora.locator('[data-a="horas"]').textContent(), '5:17 – 5:34 p.m.');
+  assert.equal(await ahora.locator('[data-a="caratula"]').getAttribute('src'), fixture.proxima.programa[1].disco.caratula);
+  assert.equal(await ahora.locator('[data-a="sigue"]').textContent(), 'Sigue: Black Sabbath – Paranoid, lado A, a las 5:36 p.m.');
+  const piezas = prox.locator('.escucha-pieza');
+  assert.ok(await piezas.nth(1).evaluate((li) => li.classList.contains('escucha-pieza--sonando')), 'el lado que suena va marcado');
+  assert.ok(await piezas.nth(0).evaluate((li) => li.classList.contains('escucha-pieza--sono')), 'el que ya sonó, apagado');
+  assert.ok(!(await piezas.nth(2).evaluate((li) => li.classList.contains('escucha-pieza--sono'))));
+
+  // Pasan 15 minutos en el reloj del navegador (17:35): cambio de disco, sigue Black Sabbath.
+  await page.clock.setFixedTime(new Date('2027-01-16T23:35:00Z'));
+  await page.clock.runFor(31_000);
+  assert.equal(await ahora.locator('[data-a="label"]').textContent(), 'Cambio de disco · sigue');
+  assert.equal(await ahora.locator('[data-a="artista"]').textContent(), 'Black Sabbath');
+  assert.ok(await ahora.locator('[data-a="sigue"]').isHidden());
+
+  // Y a las 19:20, terminado el programa pero dentro del horario: ya no hay «ahora»; sigue en curso.
+  await page.clock.setFixedTime(new Date('2027-01-17T01:20:00Z'));
+  await page.clock.runFor(31_000);
+  assert.ok(await ahora.isHidden());
+  assert.ok(await prox.locator('[data-e="encurso"]').isVisible());
+  await ctx.close();
 });
 
 test('sin próxima, sin nada, caído u otra versión: la sección no se enseña', async () => {
@@ -156,9 +189,9 @@ test('lo que no es de tornamesa no se pinta y el texto entra como texto', async 
   const prox = seccion.locator('[data-e-sesion="proxima"]');
   await prox.waitFor({ state: 'visible' });
   assert.equal(await prox.locator('[data-e="titulo"]').textContent(), 'Sesión <b>rara</b>', 'el título es texto, no HTML');
-  assert.equal(await prox.locator('.escucha-pieza img').count(), 0, 'ninguna carátula ajena ni nula se pinta');
+  assert.equal(await prox.locator('.escucha-pieza img[src]').count(), 0, 'ninguna carátula ajena ni nula se pinta');
   assert.equal(await prox.locator('.escucha-pieza [data-p="inicial"]').nth(0).textContent(), 'R', 'inicial en su lugar');
-  assert.equal(await prox.locator('.escucha-pieza [data-p="minutos"]').nth(1).textContent(), '', 'sin duración, sin texto');
+  assert.equal(await prox.locator('.escucha-pieza [data-p="horas"]').nth(1).textContent(), '5:17 – 5:34 p.m.', 'las horas vienen del JSON aunque no haya duración');
   assert.ok(await prox.locator('[data-e="ics"]').isHidden(), 'liga rara al calendario: no sale');
   const href = await prox.locator('[data-e="whatsapp"]').getAttribute('href');
   assert.ok(!href.includes('otro.example.com'), 'una liga ajena no entra al mensaje de WhatsApp');

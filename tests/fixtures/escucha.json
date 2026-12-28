@@ -22,6 +22,8 @@
     "minutos": 119,
     "aproximado": true,
     "discos": 5,
+    "pausaMinutos": 2,
+    "terminaEstimado": "19:12",
     "programa": [
       {
         "orden": 1,
@@ -37,7 +39,11 @@
         "lado": "A",
         "minutos": 14.7,
         "aproximado": false,
-        "nota": null
+        "nota": null,
+        "inicio": "17:00",
+        "fin": "17:15",
+        "inicioIso": "2027-01-16T23:00:00.000Z",
+        "finIso": "2027-01-16T23:15:00.000Z"
       },
       {
         "orden": 2,
@@ -53,7 +59,11 @@
         "lado": "A",
         "minutos": 16.5,
         "aproximado": true,
-        "nota": null
+        "nota": null,
+        "inicio": "17:17",
+        "fin": "17:34",
+        "inicioIso": "2027-01-16T23:17:00.000Z",
+        "finIso": "2027-01-16T23:34:00.000Z"
       },
       {
         "orden": 3,
@@ -69,7 +79,11 @@
         "lado": "A",
         "minutos": 21.6,
         "aproximado": false,
-        "nota": "lo pidieron la vez pasada"
+        "nota": "lo pidieron la vez pasada",
+        "inicio": "17:36",
+        "fin": "17:58",
+        "inicioIso": "2027-01-16T23:36:00.000Z",
+        "finIso": "2027-01-16T23:58:00.000Z"
       },
       {
         "orden": 4,
@@ -85,7 +99,11 @@
         "lado": "A",
         "minutos": 19,
         "aproximado": true,
-        "nota": null
+        "nota": null,
+        "inicio": "18:00",
+        "fin": "18:19",
+        "inicioIso": "2027-01-17T00:00:00.000Z",
+        "finIso": "2027-01-17T00:19:00.000Z"
       },
       {
         "orden": 5,
@@ -101,7 +119,11 @@
         "lado": "A",
         "minutos": 16,
         "aproximado": true,
-        "nota": "primera vez que suena en el taller"
+        "nota": "primera vez que suena en el taller",
+        "inicio": "18:21",
+        "fin": "18:37",
+        "inicioIso": "2027-01-17T00:21:00.000Z",
+        "finIso": "2027-01-17T00:37:00.000Z"
       },
       {
         "orden": 6,
@@ -117,7 +139,11 @@
         "lado": "B",
         "minutos": 14.5,
         "aproximado": false,
-        "nota": null
+        "nota": null,
+        "inicio": "18:39",
+        "fin": "18:54",
+        "inicioIso": "2027-01-17T00:39:00.000Z",
+        "finIso": "2027-01-17T00:54:00.000Z"
       },
       {
         "orden": 7,
@@ -133,7 +159,11 @@
         "lado": "B",
         "minutos": 16.2,
         "aproximado": true,
-        "nota": null
+        "nota": null,
+        "inicio": "18:56",
+        "fin": "19:12",
+        "inicioIso": "2027-01-17T00:56:00.000Z",
+        "finIso": "2027-01-17T01:12:00.000Z"
       }
     ],
     "url": "https://tornamesa.bujiaprojectmusic.com/sesiones/2027-01-16-punk-de-los-setenta-y-lo-que-vino-despues",
@@ -156,6 +186,8 @@
     "minutos": 108,
     "aproximado": true,
     "discos": 2,
+    "pausaMinutos": 2,
+    "terminaEstimado": "18:56",
     "programa": [
       {
         "orden": 1,
@@ -171,7 +203,11 @@
         "lado": "A",
         "minutos": 19,
         "aproximado": true,
-        "nota": null
+        "nota": null,
+        "inicio": "17:00",
+        "fin": "17:19",
+        "inicioIso": "2027-01-02T23:00:00.000Z",
+        "finIso": "2027-01-02T23:19:00.000Z"
       },
       {
         "orden": 2,
@@ -187,7 +223,11 @@
         "lado": "B",
         "minutos": 18,
         "aproximado": true,
-        "nota": null
+        "nota": null,
+        "inicio": "17:21",
+        "fin": "17:39",
+        "inicioIso": "2027-01-02T23:21:00.000Z",
+        "finIso": "2027-01-02T23:39:00.000Z"
       },
       {
         "orden": 3,
@@ -203,7 +243,11 @@
         "lado": "A",
         "minutos": 26,
         "aproximado": true,
-        "nota": null
+        "nota": null,
+        "inicio": "17:41",
+        "fin": "18:07",
+        "inicioIso": "2027-01-02T23:41:00.000Z",
+        "finIso": "2027-01-03T00:07:00.000Z"
       },
       {
         "orden": 4,
@@ -219,7 +263,11 @@
         "lado": "B",
         "minutos": 27,
         "aproximado": true,
-        "nota": null
+        "nota": null,
+        "inicio": "18:09",
+        "fin": "18:36",
+        "inicioIso": "2027-01-03T00:09:00.000Z",
+        "finIso": "2027-01-03T00:36:00.000Z"
       },
       {
         "orden": 5,
@@ -235,7 +283,11 @@
         "lado": "C",
         "minutos": 18,
         "aproximado": true,
-        "nota": null
+        "nota": null,
+        "inicio": "18:38",
+        "fin": "18:56",
+        "inicioIso": "2027-01-03T00:38:00.000Z",
+        "finIso": "2027-01-03T00:56:00.000Z"
       }
     ],
     "url": "https://tornamesa.bujiaprojectmusic.com/sesiones/2027-01-02-rock-mexicano-de-los-noventa",
