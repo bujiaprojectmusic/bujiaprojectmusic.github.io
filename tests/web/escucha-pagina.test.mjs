@@ -88,12 +88,25 @@ test('lista todas las sesiones con su programa: hora, carátula, artista, disco,
   assert.equal(await prox.locator('.escucha-fin').textContent(), '7:12 p.m.termina (estimado)');
   assert.match(await prox.locator('[data-s="duracion"]').textContent(), /^≈ 1 h 59 min · 5 discos · 7 lados$/);
   assert.equal(await prox.locator('[data-s="ics"]').getAttribute('href'), fixture.proxima.ics);
-  // La anterior: «Ya sonó», sin liga al calendario, y la cancelada marcada.
+  // «Descargar invitación»: baja el cartel con el QR al WhatsApp del taller.
+  const inv = prox.locator('[data-s="invitacion"]');
+  assert.ok(await inv.isVisible(), 'la próxima tiene invitación');
+  const [descarga] = await Promise.all([page.waitForEvent('download'), inv.click()]);
+  assert.equal(descarga.suggestedFilename(), `invitacion-${fixture.proxima.fecha}.png`);
+  const { PNG } = await import('pngjs');
+  const png = PNG.sync.read(fs.readFileSync(await descarga.path()));
+  assert.equal(`${png.width}×${png.height}`, '1080×1350');
+  const { default: jsQR } = await import('jsqr');
+  const qr = jsQR(new Uint8ClampedArray(png.data.buffer, png.data.byteOffset, png.data.length), png.width, png.height);
+  assert.ok(qr && /^https:\/\/wa\.me\//.test(qr.data), `el QR abre WhatsApp: ${qr?.data}`);
+  // La anterior: «Ya sonó», sin liga al calendario ni invitación, y la cancelada marcada.
   assert.equal(await arts.nth(1).locator('[data-s="estado"]').textContent(), 'Ya sonó');
   assert.ok(!(await arts.nth(1).locator('[data-s="mas"]').evaluate((d) => d.open)), 'las pasadas nacen cerradas');
   assert.ok(await arts.nth(1).locator('.escucha-aviso').isHidden(), 'sin aviso de horarios en una que ya sonó');
   assert.equal(await arts.nth(1).locator('[data-s="ics"]').isHidden(), true);
+  assert.equal(await arts.nth(1).locator('[data-s="invitacion"]').isHidden(), true);
   assert.equal(await arts.nth(2).locator('[data-s="estado"]').textContent(), 'Cancelada');
+  assert.equal(await arts.nth(2).locator('[data-s="invitacion"]').isHidden(), true, 'una cancelada no se invita');
   assert.ok(await arts.nth(2).evaluate((e) => e.classList.contains('escucha-ses--pasada')));
   // Arriba, la sección de la home también se pintó.
   assert.equal(await page.locator('[data-escucha] [data-e-sesion="proxima"]').isVisible(), true);

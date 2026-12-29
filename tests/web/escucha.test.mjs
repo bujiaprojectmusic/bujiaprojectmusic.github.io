@@ -260,3 +260,33 @@ test('lo que no es de tornamesa no se pinta y el texto entra como texto', async 
   assert.equal(page.url(), `${base}/`);
   await ctx.close();
 });
+
+test('«Descargar invitación»: baja un PNG de 1080 × 1350 cuyo QR lleva al «Aviso que voy»', async () => {
+  const { ctx, page, seccion } = await abrir(fixture);
+  await seccion.waitFor({ state: 'visible' });
+  const prox = seccion.locator('[data-e-sesion="proxima"]');
+  const inv = prox.locator('[data-e="invitacion"]');
+  assert.ok(await inv.isVisible(), 'la liga se enseña con la próxima');
+  assert.equal(await inv.textContent(), 'Descargar invitación');
+  const waHref = await prox.locator('[data-e="whatsapp"]').getAttribute('href');
+
+  const [descarga] = await Promise.all([page.waitForEvent('download'), inv.click()]);
+  assert.equal(descarga.suggestedFilename(), `invitacion-${fixture.proxima.fecha}.png`);
+  const ruta = await descarga.path();
+  const { PNG } = await import('pngjs');
+  const png = PNG.sync.read(fs.readFileSync(ruta));
+  assert.equal(png.width, 1080);
+  assert.equal(png.height, 1350);
+  const { default: jsQR } = await import('jsqr');
+  const qr = jsQR(new Uint8ClampedArray(png.data.buffer, png.data.byteOffset, png.data.length), png.width, png.height);
+  assert.ok(qr, 'la imagen trae un QR legible');
+  assert.match(qr.data, /^https:\/\/wa\.me\//, 'el QR abre el WhatsApp del taller');
+  if (/wa\.me\/\d+\?text=/.test(waHref)) {
+    const msj = decodeURIComponent(qr.data.split('text=')[1]);
+    assert.ok(msj.includes('sábado 16 de enero') && msj.includes(fixture.proxima.titulo), `el «voy» con fecha y título: ${msj}`);
+    assert.ok(!msj.includes('https://'), 'sin la liga de la sesión, para que el QR sea menos denso');
+  }
+  assert.equal(await inv.textContent(), 'Descargar invitación', 'la liga vuelve a su texto después de armar');
+  assert.ok(!(await prox.locator('[data-e-sesion="anterior"] [data-e="invitacion"]').count()) || await seccion.locator('[data-e-sesion="anterior"] [data-e="invitacion"]').isHidden(), 'la anterior no tiene invitación');
+  await ctx.close();
+});

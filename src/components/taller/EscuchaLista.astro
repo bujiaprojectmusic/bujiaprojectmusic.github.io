@@ -11,9 +11,13 @@
 import { taller } from '../../config/site';
 import { SESIONES_URL } from '../../../scripts/escucha/escucha.mjs';
 import { MOLDE_HITO } from '../../lib/escuchaPrograma';
+import { datosDelTaller } from '../../lib/taller';
+import { logoParaInvitacion } from '../../lib/logoInvitacion';
 import '../../styles/escucha-programa.css';
 
 const { escucha } = taller;
+const { whatsapp } = await datosDelTaller();
+const logoInvitacion = await logoParaInvitacion();
 ---
 
 <section
@@ -21,6 +25,9 @@ const { escucha } = taller;
   data-sesiones={SESIONES_URL}
   data-ver-programa={escucha.verPrograma}
   data-aviso={escucha.avisoHorarios}
+  data-whatsapp={whatsapp.url}
+  data-logo={logoInvitacion}
+  data-invitacion={JSON.stringify(escucha.invitacion)}
   aria-labelledby="escucha-lista-titulo"
 >
   <div class="container-wide">
@@ -45,7 +52,7 @@ const { escucha } = taller;
         <p class="escucha-ses__nota" data-s="nota" hidden></p>
         <ol class="escucha-tl escucha-tl--lista" data-s="programa"></ol>
         <p class="escucha-aviso" data-s="aviso" hidden></p>
-        <p class="escucha-ses__pie"><a data-s="ics" class="escucha-ses__ics" hidden>Agregar al calendario</a></p>
+        <p class="escucha-ses__pie"><a data-s="ics" class="escucha-ses__ics" hidden>Agregar al calendario</a> <a data-s="invitacion" class="escucha-ses__ics" href="#" hidden>{escucha.invitacion.boton}</a></p>
       </details>
     </article>
   </template>
@@ -54,10 +61,11 @@ const { escucha } = taller;
 
 <script>
   import { type Pieza, texto, rango, duracion, esHora, deQuien, pintarPrograma } from '../../lib/escuchaPrograma';
+  import { enlazarInvitacion } from '../../lib/invitacion';
   type Sesion = {
     slug: string; titulo: string | null; nota: string | null; fecha: string; fechaTexto: string; inicio: string; fin: string;
     estado: string; enCurso: boolean; reproduccion?: { estado: string; ladoOrden: number } | null;
-    minutos: number; aproximado: boolean; discos: number; programa: Pieza[]; ics: string;
+    minutos: number; aproximado: boolean; discos: number; programa: Pieza[]; ics: string; url?: string;
   };
 
   const sec = document.querySelector<HTMLElement>('[data-sesiones]');
@@ -68,6 +76,7 @@ const { escucha } = taller;
     const moldeSesion = sec.querySelector<HTMLTemplateElement>('#escucha-lista-sesion')!;
     const moldeHito = sec.querySelector<HTMLTemplateElement>('#escucha-lista-hito')!;
     const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const textosInv = JSON.parse(sec.dataset.invitacion ?? '{}') as { boton: string; armando: string; tag: string; lugar: string; confirma: string; confirmaAcento: string; texto: string };
     const hoy = (() => {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -129,6 +138,20 @@ const { escucha } = taller;
       if (esLiga(s.ics) && (s.fecha >= hoy)) {
         ics.href = s.ics;
         ics.hidden = false;
+      }
+      // «Descargar invitación», sólo en sesiones por venir con programa: el
+      // cartel se arma al apretar, con QR al WhatsApp del taller («voy»).
+      if (programa.length && s.fecha >= hoy && estado !== 'Cancelada') {
+        const inv = e('invitacion') as HTMLAnchorElement;
+        const base = sec.dataset.whatsapp ?? '';
+        // Sin la liga de la sesión en el mensaje: el QR sale menos denso y se escanea mejor.
+        const msj = `Hola, voy a la sesión de escucha del ${s.fechaTexto}${s.titulo ? ` (${s.titulo})` : ''}.`;
+        const liga = /^https:\/\/wa\.me\/\d+$/.test(base) ? `${base}?text=${encodeURIComponent(msj)}` : /^https:\/\/wa\.me\//.test(base) ? base : esLiga(s.url) ? s.url : location.href;
+        enlazarInvitacion(inv, () => ({
+          titulo: s.titulo, fecha: s.fecha, fechaTexto: texto(s.fechaTexto), inicio: texto(s.inicio), fin: texto(s.fin), programa, liga,
+          logo: sec.dataset.logo || null, esLiga, textos: { ...textosInv, deQuien: deQuien(programa) },
+        }), () => `invitacion-${s.fecha}.png`, textosInv.armando);
+        inv.hidden = false;
       }
       return art;
     };
@@ -366,6 +389,9 @@ const { escucha } = taller;
   }
   .escucha-ses__pie {
     margin: 1rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.6rem;
     font-family: var(--font-head);
     font-size: 0.8rem;
   }
