@@ -26,6 +26,7 @@ import { withBase } from '../../utils/withBase';
 import StickerTitle from './StickerTitle.astro';
 import { ESCUCHA_URL } from '../../../scripts/escucha/escucha.mjs';
 import { MOLDE_HITO } from '../../lib/escuchaPrograma';
+import { logoParaInvitacion } from '../../lib/logoInvitacion';
 import '../../styles/escucha-programa.css';
 
 interface Props {
@@ -35,12 +36,14 @@ interface Props {
 const { ligaATodas = true } = Astro.props;
 const { escucha } = taller;
 const { whatsapp } = await datosDelTaller();
+const logoInvitacion = await logoParaInvitacion();
 ---
 
 <section
   class={`escucha-section scheme-${escucha.colorScheme}`}
   data-escucha={ESCUCHA_URL}
   data-whatsapp={whatsapp.url}
+  data-logo={logoInvitacion}
   data-solo-anterior={escucha.home.conSoloAnterior ? '1' : undefined}
   aria-labelledby="escucha-titulo"
   hidden
@@ -88,6 +91,7 @@ const { whatsapp } = await datosDelTaller();
       <div class="escucha-prox__acciones">
         <a class="escucha-btn" data-e="whatsapp" target="_blank" rel="noopener" hidden>{escucha.avisar}</a>
         <a class="escucha-link" data-e="ics" hidden>{escucha.calendario}</a>
+        <a class="escucha-link" data-e="invitacion" href="#" data-textos={JSON.stringify(escucha.invitacion)} hidden>{escucha.invitacion.boton}</a>
       </div>
     </article>
 
@@ -123,6 +127,7 @@ const { whatsapp } = await datosDelTaller();
 
 <script>
   import { type Disco, type Pieza, texto, hora12, rango, duracion, conHoras, ponCaratula, deQuien, pintarPrograma as pintarHitos } from '../../lib/escuchaPrograma';
+  import { enlazarInvitacion } from '../../lib/invitacion';
   type Reproduccion = { estado: 'en_curso' | 'pausada' | 'terminada'; ladoOrden: number };
   type Sesion = {
     slug: string; titulo: string | null; nota: string | null; fecha: string; fechaTexto: string;
@@ -216,6 +221,7 @@ const { whatsapp } = await datosDelTaller();
       a('sigue').hidden = !prox;
     };
 
+    let sesionProx: Sesion | null = null;
     const pintar = (caja: HTMLElement, s: Sesion | null) => {
       caja.hidden = !s;
       if (!s) return;
@@ -245,15 +251,35 @@ const { whatsapp } = await datosDelTaller();
       // número es una liga wa.me/message/… (sin número) va sin texto.
       const wa = el('whatsapp') as HTMLAnchorElement | null;
       const base = sec.dataset.whatsapp ?? '';
+      const msjVoy = `Hola, voy a la sesión de escucha del ${s.fechaTexto}${s.titulo ? ` (${s.titulo})` : ''}.`;
+      const ligaVoy = (conUrl: boolean) => (/^https:\/\/wa\.me\/\d+$/.test(base) ? `${base}?text=${encodeURIComponent(conUrl && esLiga(s.url) ? `${msjVoy} ${s.url}` : msjVoy)}` : base);
       if (wa && /^https:\/\/wa\.me\//.test(base)) {
-        const msj = `Hola, voy a la sesión de escucha del ${s.fechaTexto}${s.titulo ? ` (${s.titulo})` : ''}.${esLiga(s.url) ? ` ${s.url}` : ''}`;
-        wa.href = /^https:\/\/wa\.me\/\d+$/.test(base) ? `${base}?text=${encodeURIComponent(msj)}` : base;
+        wa.href = ligaVoy(true);
         wa.hidden = false;
       }
       const ics = el('ics') as HTMLAnchorElement | null;
       if (ics && esLiga(s.ics)) {
         ics.href = s.ics;
         ics.hidden = false;
+      }
+      // «Descargar invitación»: el cartel se arma al apretar, con los datos
+      // de esta misma sesión (que pueden cambiar entre recargas, por eso se
+      // leen en el momento) y el QR a la liga de «Aviso que voy».
+      const inv = el('invitacion') as HTMLAnchorElement | null;
+      if (inv && lados && caja === cajaProx) {
+        if (!inv.dataset.lista && !inv.dataset.enlazada) {
+          inv.dataset.enlazada = '1';
+          const t = JSON.parse(inv.dataset.textos ?? '{}') as { boton: string; armando: string; tag: string; lugar: string; confirma: string; confirmaAcento: string; texto: string };
+          enlazarInvitacion(inv, () => ({
+            titulo: sesionProx?.titulo ?? null, fecha: texto(sesionProx?.fecha), fechaTexto: texto(sesionProx?.fechaTexto),
+            inicio: texto(sesionProx?.inicio), fin: texto(sesionProx?.fin), programa: sesionProx?.programa ?? [],
+            // El QR va sin la liga de la sesión: menos denso, se escanea mejor.
+            liga: /^https:\/\/wa\.me\//.test(base) ? ligaVoy(false) : esLiga(sesionProx?.url) ? sesionProx!.url : location.href,
+            logo: sec.dataset.logo || null, esLiga,
+            textos: { ...t, deQuien: deQuien(sesionProx?.programa ?? []) },
+          }), () => `invitacion-${texto(sesionProx?.fecha) || 'sesion'}.png`, t.armando);
+        }
+        inv.hidden = false;
       }
     };
 
@@ -275,7 +301,8 @@ const { whatsapp } = await datosDelTaller();
           const huella = JSON.stringify([proxima, anterior]);
           if (huella !== ultimo) {
             ultimo = huella;
-            pintar(cajaProx, proxima);
+            sesionProx = proxima;
+            pintar(cajaProx, sesionProx);
             pintar(cajaAnt, anterior);
           }
           if (proxima) {

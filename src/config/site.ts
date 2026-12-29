@@ -211,6 +211,18 @@ export const taller = {
     avisoHorarios: 'Los horarios se calculan con la duración de cada lado. Puede haber cambios o retrasos: lo que suena en este momento se ve arriba, en vivo.',
     // Lo que abre el programa de cada sesión en la lista de /escucha.
     verPrograma: 'Ver el programa',
+    // La invitación descargable (src/lib/invitacion.ts): un cartel de
+    // 1080 × 1350 con el programa, la fecha, la hora y un QR que abre el
+    // WhatsApp del taller con el «voy» ya escrito. Sólo en sesiones por venir.
+    invitacion: {
+      boton: 'Descargar invitación',
+      armando: 'Armando la invitación…',
+      tag: 'Sesión de escucha',
+      lugar: 'Bujía Project Music · Texcoco',
+      confirma: '¿Vienes?',
+      confirmaAcento: 'Confirma',
+      texto: 'Entra quien quiera oír. Mándanos un «voy» por WhatsApp o escanea el código: así sabemos cuántas sillas sacar.',
+    },
     // El cinturón «Reproduciendo ahora» (Cinturon.astro), en todas las páginas,
     // mientras en el taller haya un disco puesto (tornamesa avisa en vivo).
     cinturon: {
