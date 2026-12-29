@@ -54,7 +54,7 @@ test('el HTML viene sin sesiones (nada se compila) y está en el menú', () => {
   assert.match(html, /<title>[^<]*Sesión de escucha/);
   const home = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
   assert.match(home, /href="\/escucha"[^>]*>Escucha</);
-  assert.ok(home.includes('Ver todas las sesiones'), 'la home liga a la página');
+  assert.match(home, /href="\/escucha"[^>]*data-escucha-tira=/, 'la tira de la home liga a la página');
   assert.ok(!html.includes('Ver todas las sesiones'), 'en /escucha la liga a sí misma no va');
 });
 

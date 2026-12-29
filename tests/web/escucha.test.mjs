@@ -1,9 +1,12 @@
-// La sección «Sesión de escucha» de la home sobre dist/ ya construido
-// (npm run build). No depende de tornamesa: simula escucha.json con el
-// fixture (tests/fixtures/escucha.json, copia de contrato/escucha.ejemplo.json
-// del repo tornamesa) y prueba el script de src/components/taller/
-// EscuchaSection.astro:
-//  - el HTML trae la sección oculta y sin datos (nada se compila);
+// «Sesión de escucha» sobre dist/ ya construido (npm run build). No depende
+// de tornamesa: simula escucha.json con el fixture (tests/fixtures/
+// escucha.json, copia de contrato/escucha.ejemplo.json del repo tornamesa).
+// En la home va la tira (src/components/taller/EscuchaTira.astro): la banda
+// corrida que avisa de la próxima sesión y lleva a /escucha; en /escucha, la
+// sección completa (EscuchaSection.astro), que es lo que prueba casi todo:
+//  - el HTML trae la tira y la sección ocultas y sin datos (nada se compila);
+//  - la tira: cuándo, fecha, hora, título, cuántos vinilos y «Ver el
+//    programa»; «En curso» mientras se reproduce; sin próxima no se enseña;
 //  - con una sesión por venir: se enseña con fecha, horario, título,
 //    carátulas por lado con la hora en que empieza y termina cada uno,
 //    duración, cupo, WhatsApp con el mensaje ya escrito y liga al calendario;
@@ -43,8 +46,12 @@ before(async () => {
 });
 after(async () => { await browser?.close(); servidor?.cerrar(); });
 
-/** Abre la home con escucha.json simulado (`respuesta`: objeto, o null = tornamesa caído) y el reloj en `ahora`. */
-async function abrir(respuesta, ahora = HOY) {
+/**
+ * Abre /escucha (o la home, con `ruta`) con escucha.json simulado (`respuesta`:
+ * objeto, o null = tornamesa caído) y el reloj en `ahora`. La lista de
+ * /escucha (sesiones.json) no se simula aquí: la prueba escucha-pagina.
+ */
+async function abrir(respuesta, ahora = HOY, ruta = '/escucha/') {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const caratulas = [];
   await ctx.route('**/*', (route) => {
@@ -59,8 +66,8 @@ async function abrir(respuesta, ahora = HOY) {
   });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(ahora);
-  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-  return { ctx, page, caratulas, seccion: page.locator('[data-escucha]') };
+  await page.goto(`${base}${ruta}`, { waitUntil: 'networkidle' });
+  return { ctx, page, caratulas, seccion: page.locator('[data-escucha]'), tira: page.locator('[data-escucha-tira]') };
 }
 
 test('el fixture es del contrato que el sitio entiende', () => {
@@ -69,14 +76,61 @@ test('el fixture es del contrato que el sitio entiende', () => {
   assert.ok(fixture.proxima.programa.every((p) => new URL(p.disco.caratula).hostname === HOST), 'las carátulas del fixture son de tornamesa');
 });
 
-test('home: la sección viene oculta y sin datos; va debajo del hero', () => {
+test('home: la tira viene oculta y sin datos, debajo del hero, y lleva a /escucha; la sección va en /escucha', () => {
   const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
-  const i = html.indexOf('data-escucha=');
-  assert.ok(i > -1, 'la sección está en el HTML');
-  assert.match(html.slice(i - 200, i + 400), /data-escucha="[^"]+"[^>]*\shidden/, 'nace con hidden');
-  assert.ok(html.includes(`data-escucha="${ESCUCHA_URL}"`), 'lee la dirección de scripts/escucha/escucha.mjs');
+  const i = html.indexOf('data-escucha-tira=');
+  assert.ok(i > -1, 'la tira está en el HTML de la home');
+  assert.match(html.slice(i - 300, i + 400), /href="\/escucha"[^>]*data-escucha-tira="[^"]+"[^>]*\shidden/, 'es una liga a /escucha y nace con hidden');
+  assert.ok(html.includes(`data-escucha-tira="${ESCUCHA_URL}"`), 'lee la dirección de scripts/escucha/escucha.mjs');
+  assert.ok(!html.includes('data-escucha="'), 'la sección completa ya no va en la home');
   assert.ok(!html.includes('Ramones'), 'ningún dato de sesión se compila');
   assert.ok(html.indexOf('hero') < i, 'después del hero');
+  const pagina = fs.readFileSync(path.join(DIST, 'escucha', 'index.html'), 'utf8');
+  const j = pagina.indexOf('data-escucha=');
+  assert.ok(j > -1, 'la sección está en /escucha');
+  assert.match(pagina.slice(j - 200, j + 400), /data-escucha="[^"]+"[^>]*\shidden/, 'nace con hidden');
+  assert.ok(!pagina.includes('data-escucha-tira='), 'en /escucha no va la tira');
+});
+
+test('la tira de la home: cuándo, fecha, hora, título, vinilos y la liga; corre y se detiene al pasar el cursor', async () => {
+  const { ctx, page, tira } = await abrir(fixture, HOY, '/');
+  await tira.waitFor({ state: 'visible' });
+  assert.equal(await tira.getAttribute('href'), '/escucha');
+  const g = tira.locator('[data-t="g"]');
+  assert.equal(await g.locator('[data-t="cuando"]').textContent(), 'En 3 días · sáb 16 ene · 5:00 p.m.');
+  assert.equal(await g.locator('[data-t="titulo"]').textContent(), fixture.proxima.titulo);
+  assert.equal(await g.locator('[data-t="vinilos"]').textContent(), '5 vinilos del taller y amigos');
+  assert.equal(await g.locator('[data-t="ver"]').textContent(), 'Ver el programa →');
+  assert.ok(!(await g.textContent()).includes('Ramones'), 'la tira no lista los discos: para eso está /escucha');
+  assert.equal(await tira.locator('[data-t="copia"]').count(), 2, 'el texto se repite para correr sin cortes');
+  assert.equal(await tira.locator('[data-t="copia"]').first().getAttribute('aria-hidden'), 'true');
+  const m = tira.locator('[data-t="m"]');
+  assert.equal(await m.evaluate((e) => getComputedStyle(e).animationName), 'escucha-tira-corre');
+  await tira.hover();
+  assert.equal(await m.evaluate((e) => getComputedStyle(e).animationPlayState), 'paused');
+  await tira.click();
+  await page.waitForURL(/\/escucha\/?$/);
+  await ctx.close();
+});
+
+test('la tira: «Hoy», «Mañana», «En curso» con reproducción, y sin próxima no se enseña', async () => {
+  let r = await abrir(fixture, new Date('2027-01-15T17:00:00Z'), '/');
+  await r.tira.waitFor({ state: 'visible' });
+  assert.match(await r.tira.locator('[data-t="cuando"]').first().textContent(), /^Mañana · /);
+  await r.ctx.close();
+  const viva = structuredClone(fixture);
+  viva.proxima.reproduccion = { estado: 'en_curso', ladoOrden: 2 };
+  r = await abrir(viva, new Date('2027-01-16T23:30:00Z'), '/');
+  await r.tira.waitFor({ state: 'visible' });
+  assert.equal(await r.tira.locator('[data-t="cuando"]').first().textContent(), 'En curso · sonando ahora');
+  assert.equal(await r.tira.locator('[data-t="ver"]').first().textContent(), 'Ver qué suena →');
+  assert.ok(await r.tira.evaluate((e) => e.classList.contains('escucha-tira--encurso')));
+  await r.ctx.close();
+  for (const [caso, respuesta] of [['sólo anterior', { ...fixture, proxima: null }], ['caído', null], ['otra versión', { ...fixture, version: 2 }]]) {
+    r = await abrir(respuesta, HOY, '/');
+    assert.ok(await r.tira.isHidden(), `${caso}: la tira no se enseña`);
+    await r.ctx.close();
+  }
 });
 
 test('con una sesión por venir: se enseña completa', async () => {
@@ -257,7 +311,7 @@ test('lo que no es de tornamesa no se pinta y el texto entra como texto', async 
   assert.ok(await prox.locator('[data-e="ics"]').isHidden(), 'liga rara al calendario: no sale');
   const href = await prox.locator('[data-e="whatsapp"]').getAttribute('href');
   assert.ok(!href.includes('otro.example.com'), 'una liga ajena no entra al mensaje de WhatsApp');
-  assert.equal(page.url(), `${base}/`);
+  assert.equal(page.url(), `${base}/escucha/`);
   await ctx.close();
 });
 

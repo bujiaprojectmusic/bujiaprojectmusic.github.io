@@ -190,8 +190,9 @@ export const taller = {
     home: { limit: 4, ctaLabel: 'Ver todo' },
   },
 
-  // Sección «Sesión de escucha» de la home (clave 'escucha' en homeSections):
-  // la próxima tarde de vinilos del taller y la anterior. Las sesiones NO se
+  // «Sesión de escucha»: en la home, la tira (clave 'escucha' en homeSections,
+  // ver `tira` abajo); en /escucha, la sección completa con la próxima tarde
+  // de vinilos del taller y la anterior. Las sesiones NO se
   // escriben en este repo ni se compilan: viven en tornamesa (servicio
   // aparte; la dirección está en scripts/escucha/escucha.mjs) y la sección
   // las lee desde el navegador al cargar, así publicar allá se ve aquí al
@@ -249,6 +250,16 @@ export const taller = {
     // Si no hay sesión por venir pero sí una pasada, ¿se enseña la sección
     // sólo con «la vez pasada»? false = sin próxima no se pinta nada.
     home: { conSoloAnterior: false },
+    // La tira de la home (EscuchaTira.astro): una banda con el texto corriendo
+    // que avisa de la próxima sesión y lleva a /escucha. Sin sesión por venir
+    // no se pinta. En /escucha va la sección completa (EscuchaSection.astro).
+    tira: {
+      tag: 'Sesión de escucha',
+      ver: 'Ver el programa →',
+      // Mientras se reproduce la sesión.
+      enCurso: 'En curso · sonando ahora',
+      verSonando: 'Ver qué suena →',
+    },
   },
 
   // Sección "Desde el taller" debajo del catálogo, con novedades/posts.
