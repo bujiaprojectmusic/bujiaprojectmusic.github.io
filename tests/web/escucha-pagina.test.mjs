@@ -68,19 +68,30 @@ test('lista todas las sesiones con su programa: hora, carátula, artista, disco,
   assert.equal(await prox.locator('[data-s="fecha"]').textContent(), 'sábado 16 de enero');
   assert.equal(await prox.locator('[data-s="horario"]').textContent(), '5:00 – 8:00 p.m.');
   assert.equal(await prox.locator('[data-s="titulo"]').textContent(), fixture.proxima.titulo);
-  const filas = prox.locator('.escucha-fila');
+  assert.equal(await prox.locator('[data-s="dia"]').textContent(), '16');
+  assert.equal(await prox.locator('[data-s="mes"]').textContent(), 'ene');
+  assert.equal(await prox.locator('[data-s="semana"]').textContent(), 'sábado');
+  assert.ok(await prox.evaluate((e) => e.classList.contains('escucha-ses--prox')));
+  assert.ok(await prox.locator('[data-s="mas"]').evaluate((d) => d.open), 'la próxima nace con el programa abierto');
+  assert.equal(await prox.locator('.escucha-ses__mosaico img').count(), 7, 'el mosaico de carátulas de fondo');
+  assert.match(await prox.locator('.escucha-aviso').textContent(), /cambios o retrasos/);
+  assert.equal(await prox.locator('[data-s="de"]').textContent(), 'Vinilos del taller y amigos', 'sin decir de quién es cada disco');
+  const filas = prox.locator('.escucha-hito');
   assert.equal(await filas.count(), 7);
-  assert.deepEqual(await filas.locator('[data-p="hora"]').allTextContents(), ['5:00 p.m.', '5:17 p.m.', '5:36 p.m.', '6:00 p.m.', '6:21 p.m.', '6:39 p.m.', '6:56 p.m.']);
+  assert.deepEqual(await filas.locator('[data-p="hora"]').allTextContents(), ['5:00', '5:17', '5:36', '6:00', '6:21', '6:39', '6:56']);
   assert.equal(await filas.nth(0).locator('[data-p="artista"]').textContent(), 'Ramones');
   assert.equal(await filas.nth(0).locator('[data-p="titulo"]').textContent(), 'Ramones');
-  assert.equal(await filas.nth(0).locator('[data-p="lado"]').textContent(), 'Lado A');
+  assert.equal(await filas.nth(0).locator('[data-p="lado"]').textContent(), 'A');
   assert.equal(await filas.nth(0).locator('[data-p="minutos"]').textContent(), '15 min');
   assert.equal(await filas.nth(1).locator('[data-p="minutos"]').textContent(), '≈ 17 min', 'aproximado lleva ≈');
   assert.equal(await filas.locator('img[src]').count(), 7, 'una carátula por lado');
+  assert.equal(await prox.locator('.escucha-fin').textContent(), '7:12 p.m.termina (estimado)');
   assert.match(await prox.locator('[data-s="duracion"]').textContent(), /^≈ 1 h 59 min · 5 discos · 7 lados$/);
   assert.equal(await prox.locator('[data-s="ics"]').getAttribute('href'), fixture.proxima.ics);
   // La anterior: «Ya sonó», sin liga al calendario, y la cancelada marcada.
   assert.equal(await arts.nth(1).locator('[data-s="estado"]').textContent(), 'Ya sonó');
+  assert.ok(!(await arts.nth(1).locator('[data-s="mas"]').evaluate((d) => d.open)), 'las pasadas nacen cerradas');
+  assert.ok(await arts.nth(1).locator('.escucha-aviso').isHidden(), 'sin aviso de horarios en una que ya sonó');
   assert.equal(await arts.nth(1).locator('[data-s="ics"]').isHidden(), true);
   assert.equal(await arts.nth(2).locator('[data-s="estado"]').textContent(), 'Cancelada');
   assert.ok(await arts.nth(2).evaluate((e) => e.classList.contains('escucha-ses--pasada')));
@@ -95,7 +106,7 @@ test('con reproducción en curso la fila que suena va marcada', async () => {
   const { ctx, lista } = await abrir(viva, fixture, new Date('2027-01-16T23:40:00Z'));
   const prox = lista.locator('.escucha-ses').nth(0);
   assert.equal(await prox.locator('[data-s="estado"]').textContent(), 'Reproducción en curso');
-  assert.equal(await prox.locator('.escucha-fila--sonando [data-p="artista"]').textContent(), 'Black Sabbath');
+  assert.equal(await prox.locator('.escucha-hito--sonando [data-p="artista"]').textContent(), 'Black Sabbath');
   await ctx.close();
 });
 
@@ -116,8 +127,8 @@ test('sin sesiones: aviso; tornamesa caído: aviso de error; lo ajeno no se pint
   const prox = c.lista.locator('.escucha-ses').nth(0);
   assert.equal(await prox.locator('[data-s="titulo"]').textContent(), '<img src=x onerror=alert(1)>');
   assert.equal(await prox.locator('[data-s="titulo"] img').count(), 0);
-  assert.equal(await prox.locator('.escucha-fila').nth(0).locator('img[src]').count(), 0);
-  assert.equal(await prox.locator('.escucha-fila').nth(0).locator('[data-p="inicial"]').textContent(), 'R');
+  assert.equal(await prox.locator('.escucha-hito').nth(0).locator('img[src]').count(), 0);
+  assert.equal(await prox.locator('.escucha-hito').nth(0).locator('[data-p="inicial"]').textContent(), 'R');
   assert.equal(await prox.locator('[data-s="ics"]').isHidden(), true);
   await c.ctx.close();
 });

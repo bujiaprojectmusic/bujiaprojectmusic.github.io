@@ -92,12 +92,18 @@ test('con una sesión por venir: se enseña completa', async () => {
   assert.equal(await prox.locator('[data-e="cupo"]').textContent(), 'Cupo para 8 personas');
   assert.ok(await prox.locator('[data-e="encurso"]').isHidden());
 
-  const piezas = prox.locator('.escucha-pieza');
+  const piezas = prox.locator('.escucha-hito');
   assert.equal(await piezas.count(), 7);
   assert.equal(await piezas.nth(0).locator('[data-p="artista"]').textContent(), 'Ramones');
   assert.equal(await piezas.nth(0).locator('[data-p="lado"]').textContent(), 'A');
+  assert.equal(await piezas.nth(0).locator('[data-p="hora"]').textContent(), '5:00', 'la hora en que empieza, en la calcomanía');
+  assert.equal(await piezas.nth(0).locator('[data-p="ampm"]').textContent(), 'p.m.');
   assert.equal(await piezas.nth(0).locator('[data-p="horas"]').textContent(), '5:00 – 5:15 p.m.', 'hora en que empieza y termina el lado');
   assert.equal(await piezas.nth(6).locator('[data-p="horas"]').textContent(), '6:56 – 7:12 p.m.');
+  assert.equal(await prox.locator('.escucha-fin').textContent(), '7:12 p.m.termina (estimado)');
+  assert.match(await prox.locator('.escucha-aviso').textContent(), /cambios o retrasos/, 'el aviso de que los horarios son calculados');
+  assert.equal(await prox.locator('[data-e="de"]').textContent(), 'Vinilos del taller y amigos', 'hay discos prestados, pero no se dice de quién');
+  assert.equal(await prox.locator('.escucha-hito__presta').count(), 0);
   assert.ok(await prox.locator('[data-e="ahora"]').isHidden(), 'todavía no suena nada');
   assert.equal(await piezas.nth(0).locator('img').getAttribute('src'), fixture.proxima.programa[0].disco.caratula);
   assert.ok(caratulas.length >= 7, `se piden las carátulas a tornamesa (${caratulas.length})`);
@@ -146,10 +152,10 @@ test('en curso: «Sonando ahora» con el disco que toca por el reloj, y lo que s
   assert.equal(await ahora.locator('[data-a="horas"]').textContent(), '5:17 – 5:34 p.m.');
   assert.equal(await ahora.locator('[data-a="caratula"]').getAttribute('src'), fixture.proxima.programa[1].disco.caratula);
   assert.equal(await ahora.locator('[data-a="sigue"]').textContent(), 'Sigue: Black Sabbath – Paranoid, lado A, a las 5:36 p.m.');
-  const piezas = prox.locator('.escucha-pieza');
-  assert.ok(await piezas.nth(1).evaluate((li) => li.classList.contains('escucha-pieza--sonando')), 'el lado que suena va marcado');
-  assert.ok(await piezas.nth(0).evaluate((li) => li.classList.contains('escucha-pieza--sono')), 'el que ya sonó, apagado');
-  assert.ok(!(await piezas.nth(2).evaluate((li) => li.classList.contains('escucha-pieza--sono'))));
+  const piezas = prox.locator('.escucha-hito');
+  assert.ok(await piezas.nth(1).evaluate((li) => li.classList.contains('escucha-hito--sonando')), 'el lado que suena va marcado');
+  assert.ok(await piezas.nth(0).evaluate((li) => li.classList.contains('escucha-hito--sono')), 'el que ya sonó, apagado');
+  assert.ok(!(await piezas.nth(2).evaluate((li) => li.classList.contains('escucha-hito--sono'))));
 
   // Pasan 15 minutos en el reloj del navegador (17:35): cambio de disco, sigue Black Sabbath.
   await page.clock.setFixedTime(new Date('2027-01-16T23:35:00Z'));
@@ -182,8 +188,8 @@ test('con reproducción real manda el botón, no el reloj; y se pone al día cad
   assert.equal(await ahora.locator('[data-a="label"]').textContent(), 'Sonando ahora');
   assert.equal(await ahora.locator('[data-a="artista"]').textContent(), 'Dead Kennedys', 'el lado 2 que dice tornamesa, no el 3 del reloj');
   assert.equal(await ahora.locator('[data-a="horas"]').textContent(), '5:30 – 5:47 p.m.');
-  assert.equal(await seccion.locator('.escucha-pieza--sonando [data-p="artista"]').textContent(), 'Dead Kennedys');
-  assert.equal(await seccion.locator('.escucha-pieza--sono').count(), 1);
+  assert.equal(await seccion.locator('.escucha-hito--sonando [data-p="artista"]').textContent(), 'Dead Kennedys');
+  assert.equal(await seccion.locator('.escucha-hito--sono').count(), 1);
 
   // En el taller aprietan «Pausa» y luego «Siguiente lado»: la página lo lee sola a los 30 s.
   let respuesta = conRep;
@@ -209,7 +215,7 @@ test('con reproducción real manda el botón, no el reloj; y se pone al día cad
   respuesta.proxima.reproduccion.ladoOrden = 3;
   await page.clock.runFor(31_000);
   await espera(() => document.querySelector('[data-escucha] [data-e="ahora"] [data-a="artista"]')?.textContent === 'Black Sabbath');
-  assert.equal(await seccion.locator('.escucha-pieza--sono').count(), 2);
+  assert.equal(await seccion.locator('.escucha-hito--sono').count(), 2);
   // Terminada: deja de estar en curso.
   respuesta = JSON.parse(JSON.stringify(conRep));
   respuesta.proxima.reproduccion.estado = 'terminada';
@@ -245,9 +251,9 @@ test('lo que no es de tornamesa no se pinta y el texto entra como texto', async 
   const prox = seccion.locator('[data-e-sesion="proxima"]');
   await prox.waitFor({ state: 'visible' });
   assert.equal(await prox.locator('[data-e="titulo"]').textContent(), 'Sesión <b>rara</b>', 'el título es texto, no HTML');
-  assert.equal(await prox.locator('.escucha-pieza img[src]').count(), 0, 'ninguna carátula ajena ni nula se pinta');
-  assert.equal(await prox.locator('.escucha-pieza [data-p="inicial"]').nth(0).textContent(), 'R', 'inicial en su lugar');
-  assert.equal(await prox.locator('.escucha-pieza [data-p="horas"]').nth(1).textContent(), '5:17 – 5:34 p.m.', 'las horas vienen del JSON aunque no haya duración');
+  assert.equal(await prox.locator('.escucha-hito img[src]').count(), 0, 'ninguna carátula ajena ni nula se pinta');
+  assert.equal(await prox.locator('.escucha-hito [data-p="inicial"]').nth(0).textContent(), 'R', 'inicial en su lugar');
+  assert.equal(await prox.locator('.escucha-hito [data-p="horas"]').nth(1).textContent(), '5:17 – 5:34 p.m.', 'las horas vienen del JSON aunque no haya duración');
   assert.ok(await prox.locator('[data-e="ics"]').isHidden(), 'liga rara al calendario: no sale');
   const href = await prox.locator('[data-e="whatsapp"]').getAttribute('href');
   assert.ok(!href.includes('otro.example.com'), 'una liga ajena no entra al mensaje de WhatsApp');
