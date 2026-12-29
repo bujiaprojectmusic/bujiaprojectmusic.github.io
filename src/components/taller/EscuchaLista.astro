@@ -1,17 +1,28 @@
 ---
-// Todas las sesiones de escucha (/escucha): cada una con fecha, horario,
-// título y su programa como lista —a qué hora empieza cada lado, carátula,
-// artista y disco—, de la más nueva a la más vieja. Se lee de tornamesa
+// Todas las sesiones de escucha (/escucha), como cartelera: una tarjeta por
+// sesión, de la más nueva a la más vieja, con un mosaico apagado de sus
+// carátulas de fondo, el día enorme, título, horario y cuántos discos. «Ver
+// el programa» abre la línea de tiempo (src/lib/escuchaPrograma.ts, la
+// misma que la home) con el aviso de que los horarios son calculados; la
+// próxima (o la de hoy) nace abierta. Se lee de tornamesa
 // (sesiones.json) desde el navegador, como la sección de la home. Mientras
 // carga, nada; sin red, un aviso. Todo entra como texto y las carátulas sólo
 // si son https del servidor de tornamesa.
 import { taller } from '../../config/site';
 import { SESIONES_URL } from '../../../scripts/escucha/escucha.mjs';
+import { MOLDE_HITO } from '../../lib/escuchaPrograma';
+import '../../styles/escucha-programa.css';
 
 const { escucha } = taller;
 ---
 
-<section class={`escucha-lista scheme-${escucha.colorScheme}`} data-sesiones={SESIONES_URL} aria-labelledby="escucha-lista-titulo">
+<section
+  class={`escucha-lista scheme-${escucha.colorScheme}`}
+  data-sesiones={SESIONES_URL}
+  data-ver-programa={escucha.verPrograma}
+  data-aviso={escucha.avisoHorarios}
+  aria-labelledby="escucha-lista-titulo"
+>
   <div class="container-wide">
     <h2 id="escucha-lista-titulo" class="escucha-lista__h2">{escucha.pagina.listaTitle}</h2>
     <p class="escucha-lista__aviso" data-l="vacia" hidden>{escucha.pagina.vacia}</p>
@@ -21,32 +32,28 @@ const { escucha } = taller;
 
   <template id="escucha-lista-sesion">
     <article class="escucha-ses">
+      <div class="escucha-ses__mosaico" data-s="mosaico" aria-hidden="true"></div>
+      <span class="escucha-ses__estado" data-s="estado" hidden></span>
       <header class="escucha-ses__head">
-        <p class="escucha-ses__cuando"><span data-s="fecha"></span> · <span data-s="horario"></span> <span class="escucha-ses__estado" data-s="estado" hidden></span></p>
+        <p class="escucha-ses__dia"><b data-s="dia"></b><span><span data-s="mes"></span> · <span data-s="semana"></span></span></p>
+        <p class="escucha-ses__cuando"><span class="sr-only" data-s="fecha"></span></p>
         <h3 class="escucha-ses__titulo" data-s="titulo"></h3>
-        <p class="escucha-ses__nota" data-s="nota" hidden></p>
+        <p class="escucha-ses__datos"><b data-s="horario"></b><span data-s="duracion"></span><span data-s="de"></span></p>
       </header>
-      <ol class="escucha-ses__programa" data-s="programa"></ol>
-      <p class="escucha-ses__pie"><span data-s="duracion"></span> <a data-s="ics" class="escucha-ses__ics" hidden>Agregar al calendario</a></p>
+      <details class="escucha-ses__mas" data-s="mas">
+        <summary class="escucha-ses__abrir"><span></span></summary>
+        <p class="escucha-ses__nota" data-s="nota" hidden></p>
+        <ol class="escucha-tl escucha-tl--lista" data-s="programa"></ol>
+        <p class="escucha-aviso" data-s="aviso" hidden></p>
+        <p class="escucha-ses__pie"><a data-s="ics" class="escucha-ses__ics" hidden>Agregar al calendario</a></p>
+      </details>
     </article>
   </template>
-  <template id="escucha-lista-pieza">
-    <li class="escucha-fila">
-      <span class="escucha-fila__hora" data-p="hora"></span>
-      <span class="escucha-fila__img"><img data-p="caratula" alt="" loading="lazy" decoding="async" /><span class="escucha-fila__sin" data-p="inicial" aria-hidden="true"></span></span>
-      <span class="escucha-fila__texto">
-        <span class="escucha-fila__artista" data-p="artista"></span>
-        <span class="escucha-fila__titulo" data-p="titulo"></span>
-      </span>
-      <span class="escucha-fila__lado" data-p="lado"></span>
-      <span class="escucha-fila__min" data-p="minutos"></span>
-    </li>
-  </template>
+  <template id="escucha-lista-hito"><Fragment set:html={MOLDE_HITO} /></template>
 </section>
 
 <script>
-  type Disco = { artista: string; titulo: string; caratula: string | null };
-  type Pieza = { orden: number; disco: Disco; lado: string; minutos: number | null; aproximado: boolean; inicio?: string; fin?: string };
+  import { type Pieza, texto, rango, duracion, esHora, deQuien, pintarPrograma } from '../../lib/escuchaPrograma';
   type Sesion = {
     slug: string; titulo: string | null; nota: string | null; fecha: string; fechaTexto: string; inicio: string; fin: string;
     estado: string; enCurso: boolean; reproduccion?: { estado: string; ladoOrden: number } | null;
@@ -57,29 +64,24 @@ const { escucha } = taller;
   if (sec?.dataset.sesiones) {
     const host = new URL(sec.dataset.sesiones).hostname;
     const esLiga = (u: unknown): u is string => typeof u === 'string' && /^https:\/\//.test(u) && new URL(u).hostname === host;
-    const texto = (v: unknown) => (typeof v === 'string' ? v : '');
     const el = (n: string) => sec.querySelector<HTMLElement>(`[data-l="${n}"]`)!;
     const moldeSesion = sec.querySelector<HTMLTemplateElement>('#escucha-lista-sesion')!;
-    const moldePieza = sec.querySelector<HTMLTemplateElement>('#escucha-lista-pieza')!;
+    const moldeHito = sec.querySelector<HTMLTemplateElement>('#escucha-lista-hito')!;
+    const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const hoy = (() => {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     })();
-    const hora12 = (h: string, sufijo = true) => {
-      const [H, M] = h.split(':').map(Number);
-      return `${H % 12 || 12}:${String(M).padStart(2, '0')}${sufijo ? ` ${H < 12 ? 'a.m.' : 'p.m.'}` : ''}`;
-    };
-    const rango = (a: string, b: string) => `${hora12(a, a.slice(0, 2) < '12' !== b.slice(0, 2) < '12')} – ${hora12(b)}`;
-    const duracion = (m: number, aprox: boolean) => {
-      const r = Math.round(m);
-      return (aprox ? '≈ ' : '') + (r >= 60 ? `${Math.floor(r / 60)} h${r % 60 ? ` ${r % 60} min` : ''}` : `${r} min`);
-    };
-    const esHora = (h: unknown) => /^\d\d:\d\d$/.test(texto(h));
 
     const pintarSesion = (s: Sesion) => {
       const art = moldeSesion.content.firstElementChild!.cloneNode(true) as HTMLElement;
       const e = (n: string) => art.querySelector<HTMLElement>(`[data-s="${n}"]`)!;
       e('fecha').textContent = texto(s.fechaTexto);
+      // El día enorme, el mes y el día de la semana (la primera palabra de fechaTexto).
+      const ymd = /^(\d{4})-(\d\d)-(\d\d)$/.exec(texto(s.fecha));
+      e('dia').textContent = ymd ? String(Number(ymd[3])) : '';
+      e('mes').textContent = ymd ? MESES[Number(ymd[2]) - 1] ?? '' : '';
+      e('semana').textContent = texto(s.fechaTexto).split(' ')[0] ?? '';
       e('horario').textContent = esHora(s.inicio) && esHora(s.fin) ? rango(s.inicio, s.fin) : '';
       e('titulo').textContent = texto(s.titulo) || 'Sesión de escucha';
       e('nota').textContent = texto(s.nota);
@@ -97,28 +99,31 @@ const { escucha } = taller;
       e('estado').hidden = false;
       e('estado').dataset.estado = estado === 'Reproducción en curso' ? 'viva' : estado === 'Próxima' || estado === 'Hoy' ? 'proxima' : '';
       art.classList.toggle('escucha-ses--pasada', estado === 'Ya sonó' || estado === 'Cancelada');
+      art.classList.toggle('escucha-ses--cancelada', estado === 'Cancelada');
+      art.classList.toggle('escucha-ses--prox', estado === 'Próxima' || estado === 'Hoy' || estado === 'Reproducción en curso' || estado === 'En pausa');
       const programa = Array.isArray(s.programa) ? s.programa : [];
-      const ol = e('programa');
-      for (const p of programa) {
-        const li = moldePieza.content.firstElementChild!.cloneNode(true) as HTMLElement;
-        const q = (n: string) => li.querySelector<HTMLElement>(`[data-p="${n}"]`)!;
-        q('hora').textContent = esHora(p.inicio) ? hora12(p.inicio!) : '';
-        const img = q('caratula') as HTMLImageElement;
-        if (esLiga(p.disco?.caratula)) {
-          img.src = p.disco.caratula!;
-          img.alt = `Portada de ${texto(p.disco.titulo)}`;
-          q('inicial').remove();
-        } else {
-          img.remove();
-          q('inicial').textContent = texto(p.disco?.artista).charAt(0).toUpperCase();
-        }
-        q('artista').textContent = texto(p.disco?.artista);
-        q('titulo').textContent = texto(p.disco?.titulo);
-        q('lado').textContent = `Lado ${texto(p.lado)}`;
-        q('minutos').textContent = typeof p.minutos === 'number' ? duracion(p.minutos, p.aproximado === true) : '';
-        if (rep && rep.estado !== 'terminada' && p.orden === rep.ladoOrden) li.classList.add('escucha-fila--sonando');
-        ol.append(li);
+      const lis = pintarPrograma(e('programa'), programa, moldeHito, esLiga);
+      e('de').textContent = programa.length ? deQuien(programa) : '';
+      programa.forEach((p, i) => {
+        if (rep && rep.estado !== 'terminada' && p.orden === rep.ladoOrden) lis[i]?.classList.add('escucha-hito--sonando');
+        if (rep && (rep.estado === 'terminada' || p.orden < rep.ladoOrden)) lis[i]?.classList.add('escucha-hito--sono');
+      });
+      // El mosaico de fondo: hasta 8 carátulas, apagadas.
+      const mos = e('mosaico');
+      for (const p of programa.slice(0, 8)) {
+        if (!esLiga(p.disco?.caratula)) continue;
+        const img = document.createElement('img');
+        img.src = p.disco.caratula!;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        mos.append(img);
       }
+      const abrir = e('mas') as HTMLDetailsElement;
+      abrir.open = estado === 'Próxima' || estado === 'Hoy' || estado === 'Reproducción en curso' || estado === 'En pausa';
+      abrir.querySelector('summary span')!.textContent = sec.dataset.verPrograma ?? '';
+      e('aviso').textContent = sec.dataset.aviso ?? '';
+      e('aviso').hidden = !(s.fecha >= hoy && estado !== 'Cancelada');
       e('duracion').textContent = programa.length ? `${duracion(Number(s.minutos) || 0, s.aproximado === true)} · ${s.discos} disco${s.discos === 1 ? '' : 's'} · ${programa.length} lado${programa.length === 1 ? '' : 's'}` : '';
       const ics = e('ics') as HTMLAnchorElement;
       if (esLiga(s.ics) && (s.fecha >= hoy)) {
@@ -143,199 +148,252 @@ const { escucha } = taller;
 </script>
 
 <style>
+  /* Negro de funda y acento ácido (scheme-tornamesa); sobre el acento, tinta oscura. */
   .escucha-lista {
-    --sobre-acento: #111;
     background: var(--paper);
     color: var(--ink);
     padding: 2.5rem 0 3.5rem;
+    background-image: repeating-linear-gradient(135deg, transparent 0 14px, rgba(255, 255, 255, 0.025) 14px 16px);
   }
   .escucha-lista__h2 {
-    margin: 0 0 1.4rem;
+    margin: 0 0 1.2rem;
     font-family: 'Anton', var(--font-head);
     font-weight: 400;
     font-size: clamp(1.5rem, 4vw, 2.2rem);
+    line-height: 1;
     text-transform: uppercase;
-    letter-spacing: 0.02em;
   }
   .escucha-lista__aviso {
     font-size: 1.05rem;
-    opacity: 0.85;
+    max-width: 40rem;
   }
   .escucha-lista__aviso[hidden],
   .escucha-ses [hidden] {
     display: none;
   }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  /* La cartelera: tarjetas en columnas, con el mosaico de carátulas de fondo. */
   .escucha-lista__sesiones {
     display: grid;
-    gap: 1.6rem;
-    max-width: 60rem;
+    grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+    gap: 1rem;
+    align-items: start;
   }
   .escucha-ses {
+    position: relative;
     border: 3px solid var(--ink);
-    border-radius: var(--radius);
-    padding: 1.2rem 1.3rem 1.3rem;
+    border-radius: 12px;
+    overflow: hidden;
     background: #1c1c1c;
+    min-height: 12.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 1rem 1rem 0.9rem;
+  }
+  .escucha-ses::after {
+    /* El degradado que apaga el mosaico hacia abajo, donde va el texto. */
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 13rem;
+    background: linear-gradient(180deg, rgba(28, 28, 28, 0.1), #1c1c1c 95%);
+    pointer-events: none;
+  }
+  .escucha-ses > :not(.escucha-ses__mosaico):not(.escucha-ses__estado) {
+    position: relative;
+    z-index: 1;
+  }
+  .escucha-ses__mosaico {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 13rem;
+    z-index: 0;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    opacity: 0.28;
+    filter: saturate(0.8);
+  }
+  .escucha-ses__mosaico img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    display: block;
+  }
+  .escucha-ses--prox {
+    box-shadow: 6px 6px 0 var(--accent);
+    border-color: var(--accent);
+  }
+  /* La que está abierta ocupa todo el ancho, para que quepa la línea de tiempo. */
+  .escucha-ses:has(.escucha-ses__mas[open]) {
+    grid-column: 1 / -1;
   }
   .escucha-ses--pasada {
-    opacity: 0.75;
+    opacity: 0.85;
+  }
+  .escucha-ses--cancelada {
+    opacity: 0.6;
+  }
+  .escucha-ses__estado {
+    position: absolute;
+    top: 0.8rem;
+    right: 0.8rem;
+    z-index: 2;
+    font-family: var(--font-head);
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 0.15em 0.7em;
+    border-radius: 999px;
+    background: #1c1c1c;
+    border: 2px solid var(--ink);
+  }
+  .escucha-ses__estado[data-estado='proxima'],
+  .escucha-ses__estado[data-estado='viva'] {
+    background: var(--accent);
+    color: #111;
+    border-color: var(--accent);
+  }
+  .escucha-ses__estado[data-estado='viva'] {
+    animation: escucha-lista-latido 1.6s ease-in-out infinite;
+  }
+  @keyframes escucha-lista-latido {
+    50% {
+      opacity: 0.55;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .escucha-ses__estado[data-estado='viva'] {
+      animation: none;
+    }
+  }
+  .escucha-ses--cancelada .escucha-ses__estado {
+    color: #ff9ac6;
+    border-color: #ff9ac6;
+  }
+  .escucha-ses__head {
+    padding-top: 5.5rem;
+  }
+  .escucha-ses__dia {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    color: var(--accent);
+  }
+  .escucha-ses__dia b {
+    font-family: 'Anton', var(--font-head);
+    font-weight: 400;
+    font-size: 3rem;
+    line-height: 1;
+  }
+  .escucha-ses__dia span {
+    font-family: var(--font-head);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.75rem;
   }
   .escucha-ses__cuando {
     margin: 0;
-    font-family: var(--font-head);
-    font-weight: 700;
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--accent);
-  }
-  .escucha-ses__estado {
-    display: inline-block;
-    margin-left: 0.4rem;
-    padding: 0.1em 0.6em;
-    border-radius: 999px;
-    border: 2px solid var(--ink);
-    color: var(--ink);
-    font-size: 0.7rem;
-  }
-  .escucha-ses__estado[data-estado='viva'] {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--sobre-acento);
-  }
-  .escucha-ses__estado[data-estado='proxima'] {
-    border-color: var(--accent);
   }
   .escucha-ses__titulo {
-    margin: 0.3rem 0 0;
+    margin: 0.2rem 0 0;
     font-family: 'Anton', var(--font-head);
     font-weight: 400;
-    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-size: 1.4rem;
     line-height: 1.05;
     text-transform: uppercase;
   }
+  .escucha-ses__datos {
+    margin: 0.4em 0 0;
+    font-family: var(--font-head);
+    font-size: 0.78rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em 1em;
+  }
+  .escucha-ses__datos b {
+    color: var(--accent);
+  }
+  .escucha-ses__mas {
+    margin-top: 0.6rem;
+  }
+  .escucha-ses__abrir {
+    list-style: none;
+    cursor: pointer;
+    display: inline-block;
+    font-family: var(--font-head);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+  .escucha-ses__abrir::-webkit-details-marker {
+    display: none;
+  }
+  .escucha-ses__abrir::after {
+    content: ' ▾';
+    text-decoration: none;
+  }
+  .escucha-ses__mas[open] .escucha-ses__abrir::after {
+    content: ' ▴';
+  }
   .escucha-ses__nota {
-    margin: 0.6rem 0 0;
+    margin: 0.8rem 0 0;
     max-width: 44rem;
     line-height: 1.5;
     opacity: 0.9;
   }
-  .escucha-ses__programa {
-    list-style: none;
-    margin: 1rem 0 0;
-    padding: 0;
-    display: grid;
-    gap: 0.45rem;
-  }
-  .escucha-fila {
-    display: grid;
-    grid-template-columns: 5.6rem 48px minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 0.7rem;
-    padding: 0.35rem 0.5rem;
-    border-radius: 8px;
-    font-size: 0.9rem;
-  }
-  .escucha-fila--sonando {
-    background: rgba(212, 255, 47, 0.1);
-    box-shadow: inset 0 0 0 2px var(--accent);
-  }
-  .escucha-fila__hora {
-    font-family: var(--font-head);
-    font-weight: 700;
-    color: var(--accent);
-    white-space: nowrap;
-  }
-  .escucha-fila__img {
-    position: relative;
-    display: block;
-    width: 48px;
-    aspect-ratio: 1;
-    border: 2px solid var(--ink);
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.08);
-    overflow: hidden;
-  }
-  .escucha-fila__img img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .escucha-fila__sin {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    font-family: 'Anton', var(--font-head);
-    font-size: 1.4rem;
-    opacity: 0.35;
-  }
-  .escucha-fila__texto {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    line-height: 1.3;
-  }
-  .escucha-fila__artista {
-    font-weight: 700;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .escucha-fila__titulo {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    opacity: 0.9;
-  }
-  .escucha-fila__lado {
-    font-family: var(--font-head);
-    font-weight: 700;
-    font-size: 0.72rem;
-    background: var(--accent);
-    color: var(--sobre-acento);
-    padding: 0.1em 0.55em;
-    border-radius: 4px;
-    white-space: nowrap;
-  }
-  .escucha-fila__min {
-    font-family: var(--font-head);
-    font-size: 0.72rem;
-    opacity: 0.7;
-    white-space: nowrap;
-  }
   .escucha-ses__pie {
     margin: 1rem 0 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 1.2rem;
     font-family: var(--font-head);
     font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
   }
   .escucha-ses__ics {
     color: var(--ink);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
     text-decoration: underline;
     text-decoration-color: var(--accent);
     text-decoration-thickness: 2px;
     text-underline-offset: 0.25em;
   }
   @media (max-width: 560px) {
+    .escucha-lista__sesiones {
+      grid-template-columns: 1fr;
+    }
     .escucha-ses {
-      padding: 1rem 0.9rem 1.1rem;
+      padding: 0.9rem 0.9rem 0.8rem;
     }
-    .escucha-fila {
-      grid-template-columns: 4.6rem 40px minmax(0, 1fr) auto;
-      gap: 0.5rem;
-      font-size: 0.8rem;
+    .escucha-ses__head {
+      padding-top: 4.5rem;
     }
-    .escucha-fila__img {
-      width: 40px;
+    .escucha-ses__dia b {
+      font-size: 2.4rem;
     }
-    .escucha-fila__min {
-      display: none;
+    .escucha-ses__titulo {
+      font-size: 1.2rem;
     }
   }
 </style>

@@ -206,6 +206,11 @@ export const taller = {
     calendario: 'Agregar al calendario',
     anteriorLabel: 'La vez pasada sonó',
     verTodas: 'Ver todas las sesiones',
+    // Debajo del programa, siempre: las horas de cada lado se calculan con
+    // su duración; nadie promete que el taller vaya al segundo.
+    avisoHorarios: 'Los horarios se calculan con la duración de cada lado. Puede haber cambios o retrasos: lo que suena en este momento se ve arriba, en vivo.',
+    // Lo que abre el programa de cada sesión en la lista de /escucha.
+    verPrograma: 'Ver el programa',
     // El cinturón «Reproduciendo ahora» (Cinturon.astro), en todas las páginas,
     // mientras en el taller haya un disco puesto (tornamesa avisa en vivo).
     cinturon: {

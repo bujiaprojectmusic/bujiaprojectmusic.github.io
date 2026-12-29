@@ -1,8 +1,10 @@
 ---
 // Sección «Sesión de escucha» de la home (clave 'escucha' en homeSections):
-// la próxima tarde de vinilos del taller —fecha, horario, y el programa lado
-// por lado con carátula y a qué hora empieza y termina cada uno— y la
-// anterior. Si la sesión está en curso, arriba va «Sonando ahora» con el
+// la próxima tarde de vinilos del taller —fecha, horario, y el programa como
+// línea de tiempo: cada lado es un hito con su hora en una calcomanía,
+// carátula, artista y disco (src/lib/escuchaPrograma.ts y
+// src/styles/escucha-programa.css, compartidos con /escucha), con el aviso
+// de que los horarios son calculados— y la anterior, en carátulas chicas. Si la sesión está en curso, arriba va «Sonando ahora» con el
 // disco que toca: manda `reproduccion` (lo que apretaron en tornamesa:
 // reproducir, siguiente lado, pausa) y, si nadie apretó nada, el reloj del
 // visitante contra las horas del JSON. El día de la sesión vuelve a leer el
@@ -23,6 +25,8 @@ import { datosDelTaller } from '../../lib/taller';
 import { withBase } from '../../utils/withBase';
 import StickerTitle from './StickerTitle.astro';
 import { ESCUCHA_URL } from '../../../scripts/escucha/escucha.mjs';
+import { MOLDE_HITO } from '../../lib/escuchaPrograma';
+import '../../styles/escucha-programa.css';
 
 interface Props {
   /** false en /escucha, que ya es la página de todas las sesiones. */
@@ -74,11 +78,13 @@ const { whatsapp } = await datosDelTaller();
         </div>
       </div>
 
-      <ol class="escucha-programa" data-e="programa" aria-label="Programa de la sesión"></ol>
+      <ol class="escucha-tl" data-e="programa" aria-label="Programa de la sesión"></ol>
       <p class="escucha-prox__datos">
         <span data-e="duracion"></span>
+        <span data-e="de" hidden></span>
         <span data-e="cupo" hidden></span>
       </p>
+      <p class="escucha-aviso">{escucha.avisoHorarios}</p>
       <div class="escucha-prox__acciones">
         <a class="escucha-btn" data-e="whatsapp" target="_blank" rel="noopener" hidden>{escucha.avisar}</a>
         <a class="escucha-link" data-e="ics" hidden>{escucha.calendario}</a>
@@ -98,7 +104,9 @@ const { whatsapp } = await datosDelTaller();
     )}
   </div>
 
-  {/* Molde de una pieza del programa: un lado de un disco. */}
+  {/* Molde de un hito del programa de la próxima (línea de tiempo). */}
+  <template id="escucha-hito"><Fragment set:html={MOLDE_HITO} /></template>
+  {/* Molde de una pieza del programa de la anterior: carátula chica. */}
   <template id="escucha-pieza">
     <li class="escucha-pieza">
       <span class="escucha-pieza__img">
@@ -114,8 +122,7 @@ const { whatsapp } = await datosDelTaller();
 </section>
 
 <script>
-  type Disco = { id: number; artista: string; titulo: string; caratula: string | null };
-  type Pieza = { orden: number; disco: Disco; lado: string; minutos: number | null; aproximado: boolean; inicio?: string; fin?: string; inicioIso?: string; finIso?: string };
+  import { type Disco, type Pieza, texto, hora12, rango, duracion, conHoras, ponCaratula, deQuien, pintarPrograma as pintarHitos } from '../../lib/escuchaPrograma';
   type Reproduccion = { estado: 'en_curso' | 'pausada' | 'terminada'; ladoOrden: number };
   type Sesion = {
     slug: string; titulo: string | null; nota: string | null; fecha: string; fechaTexto: string;
@@ -129,47 +136,23 @@ const { whatsapp } = await datosDelTaller();
     const url = sec.dataset.escucha;
     const host = new URL(url).hostname;
     const esLiga = (u: unknown): u is string => typeof u === 'string' && /^https:\/\//.test(u) && new URL(u).hostname === host;
-    const texto = (v: unknown) => (typeof v === 'string' ? v : '');
     const ms = (iso: unknown) => (typeof iso === 'string' ? Date.parse(iso) : NaN);
     const molde = sec.querySelector<HTMLTemplateElement>('#escucha-pieza')!;
+    const moldeHito = sec.querySelector<HTMLTemplateElement>('#escucha-hito')!;
     const cajaProx = sec.querySelector<HTMLElement>('[data-e-sesion="proxima"]')!;
     const cajaAnt = sec.querySelector<HTMLElement>('[data-e-sesion="anterior"]')!;
 
     const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const faltan = (fecha: string) => Math.round((Date.parse(`${fecha}T00:00:00Z`) - Date.parse(`${ymd(new Date())}T00:00:00Z`)) / 864e5);
     const cuando = (n: number) => (n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n > 1 && n < 7 ? `En ${n} días` : n < 14 ? 'La semana que viene' : 'Próximamente');
-    const hora12 = (h: string, sufijo = true) => {
-      const [H, M] = h.split(':').map(Number);
-      return `${H % 12 || 12}:${String(M).padStart(2, '0')}${sufijo ? ` ${H < 12 ? 'a.m.' : 'p.m.'}` : ''}`;
-    };
-    /** «5:00 – 5:15 p.m.» (el a.m./p.m. una sola vez si es el mismo). */
-    const rango = (a: string, b: string) => `${hora12(a, a.slice(0, 2) < '12' !== b.slice(0, 2) < '12')} – ${hora12(b)}`;
-    const duracion = (m: number, aprox: boolean) => {
-      const r = Math.round(m);
-      return (aprox ? '≈ ' : '') + (r >= 60 ? `${Math.floor(r / 60)} h${r % 60 ? ` ${r % 60} min` : ''}` : `${r} min`);
-    };
-    const conHoras = (p: Pieza) => /^\d\d:\d\d$/.test(texto(p.inicio)) && /^\d\d:\d\d$/.test(texto(p.fin));
 
-    const ponCaratula = (img: HTMLImageElement, inicial: HTMLElement, d: Disco | undefined) => {
-      if (esLiga(d?.caratula)) {
-        img.src = d!.caratula!;
-        img.alt = `Portada de ${texto(d!.titulo)}`;
-        img.hidden = false;
-        inicial.hidden = true;
-      } else {
-        img.removeAttribute('src');
-        img.hidden = true;
-        inicial.textContent = texto(d?.artista).charAt(0).toUpperCase();
-        inicial.hidden = false;
-      }
-    };
-
+    /** El programa de la anterior: carátulas chicas en fila. */
     const pintarPrograma = (ol: HTMLElement, programa: Pieza[]) => {
       ol.replaceChildren();
       for (const p of programa) {
         const li = molde.content.firstElementChild!.cloneNode(true) as HTMLElement;
         const pieza = (n: string) => li.querySelector<HTMLElement>(`[data-p="${n}"]`)!;
-        ponCaratula(pieza('caratula') as HTMLImageElement, pieza('inicial'), p.disco);
+        ponCaratula(pieza('caratula') as HTMLImageElement, pieza('inicial'), p.disco, esLiga);
         pieza('lado').textContent = texto(p.lado);
         pieza('artista').textContent = texto(p.disco?.artista);
         pieza('titulo').textContent = texto(p.disco?.titulo);
@@ -197,7 +180,7 @@ const { whatsapp } = await datosDelTaller();
       badge.hidden = !enCurso;
       badge.textContent = rep ? (rep.estado === 'pausada' ? 'En pausa' : 'Reproducción en curso') : 'En curso';
       cajaProx.querySelector<HTMLElement>('[data-e="cuando"]')!.textContent = enCurso ? '' : cuando(faltan(s.fecha));
-      const lis = cajaProx.querySelectorAll<HTMLElement>('[data-e="programa"] > li');
+      const lis = cajaProx.querySelectorAll<HTMLElement>('[data-e="programa"] > .escucha-hito');
       let suena = -1;
       let sigue = -1;
       programa.forEach((p, i) => {
@@ -215,15 +198,15 @@ const { whatsapp } = await datosDelTaller();
           if (sigue < 0 && pi > ahora) sigue = i;
         }
         if (sonando) suena = i;
-        lis[i]?.classList.toggle('escucha-pieza--sonando', sonando);
-        lis[i]?.classList.toggle('escucha-pieza--sono', sono);
+        lis[i]?.classList.toggle('escucha-hito--sonando', sonando);
+        lis[i]?.classList.toggle('escucha-hito--sono', sono);
       });
       const actual = suena >= 0 ? programa[suena] : enCurso && !rep && sigue >= 0 ? programa[sigue] : null;
       caja.hidden = !enCurso || !actual;
       caja.classList.toggle('escucha-ahora--pausa', rep?.estado === 'pausada');
       if (!actual) return;
       a('label').textContent = rep ? (rep.estado === 'pausada' ? 'En pausa' : 'Sonando ahora') : suena >= 0 ? 'Sonando ahora' : 'Cambio de disco · sigue';
-      ponCaratula(a('caratula') as HTMLImageElement, a('inicial'), actual.disco);
+      ponCaratula(a('caratula') as HTMLImageElement, a('inicial'), actual.disco, esLiga);
       a('artista').textContent = texto(actual.disco?.artista);
       a('titulo').textContent = texto(actual.disco?.titulo);
       a('lado').textContent = `Lado ${texto(actual.lado)}`;
@@ -253,9 +236,10 @@ const { whatsapp } = await datosDelTaller();
       const programa = Array.isArray(s.programa) ? s.programa : [];
       const lados = programa.length;
       pon('duracion', lados ? `${duracion(Number(s.minutos) || 0, s.aproximado === true)} · ${s.discos} disco${s.discos === 1 ? '' : 's'} · ${lados} lado${lados === 1 ? '' : 's'}` : '');
+      pon('de', lados && caja === cajaProx ? deQuien(programa) : '');
       pon('cupo', typeof s.cupo === 'number' ? `Cupo para ${s.cupo} personas` : '');
       const ol = el('programa');
-      if (ol) pintarPrograma(ol, programa);
+      if (ol) (caja === cajaProx ? pintarHitos(ol, programa, moldeHito, esLiga) : pintarPrograma(ol, programa));
 
       // «Aviso que voy»: WhatsApp del taller con el mensaje ya escrito. Si el
       // número es una liga wa.me/message/… (sin número) va sin texto.
@@ -556,7 +540,7 @@ const { whatsapp } = await datosDelTaller();
     opacity: 0.8;
   }
 
-  /* El programa: carátulas en cuadrícula, cada una con su lado y su hora. */
+  /* El programa de la anterior: carátulas chicas en cuadrícula, con su lado. */
   .escucha-programa {
     list-style: none;
     margin: 1.4rem 0 0;
@@ -642,14 +626,6 @@ const { whatsapp } = await datosDelTaller();
     color: var(--accent);
     white-space: nowrap;
   }
-  /* El lado que suena, con marco ácido; los que ya sonaron, apagados. */
-  .escucha-pieza--sonando .escucha-pieza__img {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent);
-  }
-  .escucha-pieza--sono {
-    opacity: 0.45;
-  }
 
   /* La anterior: compacta, carátulas chicas en fila. */
   .escucha-ant {
@@ -688,13 +664,6 @@ const { whatsapp } = await datosDelTaller();
     .escucha-prox {
       padding: 1.1rem 1rem 1.3rem;
       box-shadow: 5px 5px 0 var(--accent);
-    }
-    .escucha-programa {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.9rem 0.6rem;
-    }
-    .escucha-pieza__horas {
-      font-size: 0.62rem;
     }
     .escucha-programa--chica {
       grid-template-columns: repeat(4, minmax(0, 1fr));
